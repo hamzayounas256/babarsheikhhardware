@@ -225,31 +225,32 @@ export type FilterAttribute = {
  */
 async function usedOptionIds(categoryId?: string | null): Promise<Set<string>> {
   const sb = createPublicClient();
-  let productIds: string[] | null = null;
+  type P = {
+    product_attribute_values: { option_id: string | null }[] | null;
+    product_variants: { is_active: boolean; archived_at: string | null; variant_attribute_values: { option_id: string | null }[] | null }[] | null;
+  } | null;
+  const embed = "product_attribute_values(option_id), product_variants(is_active, archived_at, variant_attribute_values(option_id))";
+  let products: P[];
   if (categoryId) {
     const flat = await getCategories();
     const root = flat.find((c) => c.id === categoryId);
     if (!root) return new Set();
     const subtree = flat.filter((c) => c.path === root.path || c.path.startsWith(`${root.path}/`)).map((c) => c.id);
-    const { data } = await sb.from("product_categories").select("product_id").in("category_id", subtree).limit(20000);
-    productIds = [...new Set((data ?? []).map((r) => r.product_id))];
-    if (!productIds.length) return new Set();
+    // one round trip: category links with the (published, via RLS) product and its option ids embedded
+    const { data, error } = await sb.from("product_categories").select(`product:products(${embed})`).in("category_id", subtree).limit(20000);
+    if (error) fail("used options", error);
+    products = ((data ?? []) as unknown as { product: P }[]).map((r) => r.product);
+  } else {
+    const { data, error } = await sb.from("products").select(embed).limit(20000);
+    if (error) fail("used options", error);
+    products = (data ?? []) as unknown as P[];
   }
   const ids = new Set<string>();
-  const chunks = productIds ? Array.from({ length: Math.ceil(productIds.length / 150) }, (_, i) => productIds!.slice(i * 150, i * 150 + 150)) : [null];
-  for (const chunk of chunks) {
-    let q = sb.from("products").select("product_attribute_values(option_id), product_variants(is_active, archived_at, variant_attribute_values(option_id))").limit(20000);
-    if (chunk) q = q.in("id", chunk);
-    const { data, error } = await q;
-    if (error) fail("used options", error);
-    for (const p of (data ?? []) as unknown as {
-      product_attribute_values: { option_id: string | null }[];
-      product_variants: { is_active: boolean; archived_at: string | null; variant_attribute_values: { option_id: string | null }[] }[];
-    }[]) {
-      p.product_attribute_values?.forEach((v) => v.option_id && ids.add(v.option_id));
-      p.product_variants?.filter((v) => v.is_active && !v.archived_at)
-        .forEach((v) => v.variant_attribute_values?.forEach((a) => a.option_id && ids.add(a.option_id)));
-    }
+  for (const p of products) {
+    if (!p) continue;
+    p.product_attribute_values?.forEach((v) => v.option_id && ids.add(v.option_id));
+    p.product_variants?.filter((v) => v.is_active && !v.archived_at)
+      .forEach((v) => v.variant_attribute_values?.forEach((a) => a.option_id && ids.add(a.option_id)));
   }
   return ids;
 }
@@ -260,24 +261,20 @@ export async function getFilterAttributes(categoryId?: string | null): Promise<F
   cacheLife("max");
   cacheTag(TAG.attributes, TAG.categories, TAG.products);
   const sb = createPublicClient();
-  let attrIds: string[] | null = null;
-  if (categoryId) {
-    const { data } = await sb.rpc("category_attribute_ids", { p_category: categoryId });
-    attrIds = (data ?? []).map((r: { attribute_id: string }) => r.attribute_id);
-  }
-  let q = sb
-    .from("attributes")
-    .select("id, key, name, name_ur, input_type, sort_order, attribute_options(id, value, label, label_ur, color_hex, sort_order)")
-    .eq("is_filterable", true)
-    .in("input_type", ["select", "multiselect", "color"])
-    .order("sort_order");
-  if (attrIds) {
-    if (!attrIds.length) return [];
-    q = q.in("id", attrIds);
-  }
-  const [{ data, error }, used] = await Promise.all([q, usedOptionIds(categoryId)]);
-  if (error) fail("attributes", error);
-  return (data ?? [])
+  // All three reads are independent, so they run in parallel (one round trip).
+  const [assigned, attrs, used] = await Promise.all([
+    categoryId ? sb.rpc("category_attribute_ids", { p_category: categoryId }) : Promise.resolve(null),
+    sb.from("attributes")
+      .select("id, key, name, name_ur, input_type, sort_order, attribute_options(id, value, label, label_ur, color_hex, sort_order)")
+      .eq("is_filterable", true)
+      .in("input_type", ["select", "multiselect", "color"])
+      .order("sort_order"),
+    usedOptionIds(categoryId),
+  ]);
+  if (attrs.error) fail("attributes", attrs.error);
+  const allowed = assigned ? new Set(((assigned.data ?? []) as { attribute_id: string }[]).map((r) => r.attribute_id)) : null;
+  return (attrs.data ?? [])
+    .filter((a) => !allowed || allowed.has(a.id))
     .map((a) => ({
       id: a.id, key: a.key, name: a.name, name_ur: a.name_ur,
       options: [...(a.attribute_options ?? [])].filter((o) => used.has(o.id)).sort((x, y) => x.sort_order - y.sort_order),
@@ -427,30 +424,28 @@ export async function getProduct(slug: string) {
   // Variant axes: attributes used by this product's variants, with only the options that really exist.
   const axisIds = [...new Set(prod.product_variants.flatMap((v: { variant_attribute_values: { attribute_id: string }[] }) =>
     v.variant_attribute_values.map((a) => a.attribute_id)))] as string[];
+  const primaryCat = prod.product_categories.find((c: { is_primary: boolean }) => c.is_primary)?.category ?? prod.product_categories[0]?.category;
+  // The three follow-up reads are independent: run them in parallel (one round trip instead of three).
+  const [attrRes, relRes, similarRes] = await Promise.all([
+    axisIds.length
+      ? sb.from("attributes").select("id, name, name_ur, input_type, sort_order, attribute_options(id, value, label, label_ur, color_hex, sort_order)").in("id", axisIds)
+      : Promise.resolve({ data: [] as never[] }),
+    sb.from("related_products").select("related_product_id, kind, sort_order").eq("product_id", prod.id).order("sort_order"),
+    primaryCat ? sb.rpc("catalog_search", { p_category_path: primaryCat.path, p_limit: 9, p_sort: "newest" }) : Promise.resolve({ data: [] }),
+  ]);
   let axes: { id: string; name: string; name_ur: string | null; input_type: string; sort_order: number;
     options: { id: string; value: string; label: string | null; label_ur: string | null; color_hex: string | null; sort_order: number }[] }[] = [];
   if (axisIds.length) {
-    const { data: attrs } = await sb
-      .from("attributes")
-      .select("id, name, name_ur, input_type, sort_order, attribute_options(id, value, label, label_ur, color_hex, sort_order)")
-      .in("id", axisIds);
     const used = new Set(prod.product_variants.flatMap((v: { variant_attribute_values: { option_id: string | null }[] }) =>
       v.variant_attribute_values.map((a) => a.option_id)));
-    axes = (attrs ?? [])
+    axes = ((attrRes.data ?? []) as { id: string; name: string; name_ur: string | null; input_type: string; sort_order: number;
+      attribute_options: { id: string; value: string; label: string | null; label_ur: string | null; color_hex: string | null; sort_order: number }[] | null }[])
       .map((a) => ({ ...a, options: (a.attribute_options ?? []).filter((o) => used.has(o.id)).sort((x, y) => x.sort_order - y.sort_order) }))
       .sort((x, y) => x.sort_order - y.sort_order || x.name.localeCompare(y.name));
   }
-
-  const { data: rel } = await sb
-    .from("related_products")
-    .select("related_product_id, kind, sort_order")
-    .eq("product_id", prod.id)
-    .order("sort_order");
-  let relatedIds = (rel ?? []).map((r) => r.related_product_id);
-  const primaryCat = prod.product_categories.find((c: { is_primary: boolean }) => c.is_primary)?.category ?? prod.product_categories[0]?.category;
-  if (relatedIds.length < 4 && primaryCat) {
-    const similar = await sb.rpc("catalog_search", { p_category_path: primaryCat.path, p_limit: 8, p_sort: "newest" });
-    relatedIds = [...new Set([...relatedIds, ...((similar.data ?? []) as { product_id: string }[]).map((r) => r.product_id)])]
+  let relatedIds = ((relRes.data ?? []) as { related_product_id: string }[]).map((r) => r.related_product_id);
+  if (relatedIds.length < 4) {
+    relatedIds = [...new Set([...relatedIds, ...((similarRes.data ?? []) as { product_id: string }[]).map((r) => r.product_id)])]
       .filter((id) => id !== prod.id).slice(0, 8);
   }
 
@@ -739,10 +734,12 @@ export async function getSitemapData() {
 }
 
 /**
- * Params for generateStaticParams. Prerender a handful at build time; everything else renders on first
- * visit. Cache Components requires at least one entry, so an empty catalog returns a placeholder that 404s.
+ * Params for generateStaticParams. Every published item (up to 1,000 per type) is prerendered at build time
+ * so storefront navigation is served as static HTML; anything published later renders on its first visit and
+ * is cached from then on. Cache Components requires at least one entry, so an empty catalog returns a
+ * placeholder that 404s.
  */
-export async function getStaticSlugs(kind: "products" | "brands" | "services" | "blog" | "pages" | "categories", limit = 50): Promise<string[]> {
+export async function getStaticSlugs(kind: "products" | "brands" | "services" | "blog" | "pages" | "categories", limit = 1000): Promise<string[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAG.products, TAG.brands, TAG.services, TAG.blog, TAG.pages, TAG.categories);

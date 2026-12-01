@@ -6,7 +6,6 @@ import { formatDate, formatPKR } from "@/lib/utils/format";
 import { AdminPage, DataTable, StatusBadge } from "@/components/admin/page";
 import { ActionButton } from "@/components/admin/ops";
 import { buttonClass, Select } from "@/components/ui";
-import { GoTo } from "./goto";
 
 export default async function QuotationsPage({ searchParams }: PageProps<"/admin/quotations">) {
   await requirePermission("quotations.manage", "sales.manage");
@@ -18,7 +17,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/admin
   const { data } = await q;
   return (
     <AdminPage title="Quotations" description="Price offers to customers. Accepted quotations are frozen and can become invoices."
-      actions={<GoTo><ActionButton variant="accent" action={createBlankQuotation.bind(null, null)}>New quotation</ActionButton></GoTo>}>
+      actions={<ActionButton variant="accent" goTo="/admin/quotations" action={createBlankQuotation.bind(null, null)}>New quotation</ActionButton>}>
       <form className="mb-4 flex gap-2">
         <label htmlFor="status" className="sr-only">Status</label>
         <Select id="status" name="status" defaultValue={status} className="w-44"><option value="">All statuses</option>{["draft", "sent", "accepted", "declined", "expired", "cancelled"].map((s) => <option key={s} value={s}>{s}</option>)}</Select>

@@ -11,7 +11,6 @@ import { telHref, whatsappUrl } from "@/lib/utils/links";
 import { AdminPage, Panel, StatusBadge } from "@/components/admin/page";
 import { ActionButton, LinesEditor, type Line } from "@/components/admin/ops";
 import { Alert, buttonClass } from "@/components/ui";
-import { GoTo } from "../../quotations/goto";
 import { ApproveQuote, CreateJob, JobFields, PartPicker, PhotoUpload, StatusChanger } from "./repair-client";
 
 export default async function RepairPage({ params }: PageProps<"/admin/repairs/[id]">) {
@@ -158,7 +157,7 @@ export default async function RepairPage({ params }: PageProps<"/admin/repairs/[
               ))}
               {!invoices.length && can(staff, "sales.manage") && (
                 quotes.some((q) => q.status === "approved")
-                  ? <GoTo base="/admin/invoices"><ActionButton variant="accent" size="sm" action={createInvoiceForRepair.bind(null, job.id)}>Create invoice</ActionButton></GoTo>
+                  ? <ActionButton variant="accent" size="sm" goTo="/admin/invoices" action={createInvoiceForRepair.bind(null, job.id)}>Create invoice</ActionButton>
                   : <p className="text-sm text-muted">An invoice can be created after the customer approves a quotation.</p>
               )}
             </Panel>

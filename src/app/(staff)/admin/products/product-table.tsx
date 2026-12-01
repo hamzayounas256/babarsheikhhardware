@@ -72,7 +72,11 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
                   <td className="px-3 py-2">{p.price_mode === "request_quote" ? "On request" : prices.length ? `${prices.length > 1 ? "from " : ""}${formatPKR(Math.min(...prices))}` : "—"}</td>
                   <td className="px-3 py-2"><StatusBadge value={p.status} /></td>
                   <td className="px-3 py-2 text-xs text-muted">{formatDate(p.updated_at)}</td>
-                  <td className="px-3 py-2 text-end">
+                  <td className="whitespace-nowrap px-3 py-2 text-end">
+                    <Link href={`/admin/products/${p.id}`} className="me-3 inline-flex h-8 items-center rounded-card bg-navy px-3 text-xs font-bold text-white hover:brightness-125">Edit</Link>
+                    {p.status === "published" && (
+                      <a href={`/products/${p.slug}`} target="_blank" rel="noopener noreferrer" className="me-3 text-xs font-semibold text-orange-strong hover:underline">View ↗</a>
+                    )}
                     <button type="button" className="text-xs font-semibold text-muted hover:text-foreground" disabled={pending}
                       onClick={() => start(async () => { const r = await duplicateProduct(p.id); if (r.ok) router.push(`/admin/products/${r.id}`); else setMsg({ tone: "danger", text: r.error }); })}>
                       Duplicate

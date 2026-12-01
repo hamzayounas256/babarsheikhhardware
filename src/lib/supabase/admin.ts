@@ -1,4 +1,5 @@
 import "server-only";
+import { loggingFetch } from "./log-fetch";
 import { createClient } from "@supabase/supabase-js";
 import { getPublicEnv, getServerEnv } from "@/config/env";
 
@@ -15,6 +16,7 @@ export function createAdminClient() {
   const { NEXT_PUBLIC_SUPABASE_URL } = getPublicEnv();
   const { SUPABASE_SECRET_KEY } = getServerEnv();
   return createClient(NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, {
+    global: { fetch: loggingFetch },
     auth: {
       persistSession: false,
       autoRefreshToken: false,

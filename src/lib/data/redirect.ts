@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getRedirect } from "./public";
 import { href } from "@/lib/i18n/config";
 
@@ -11,5 +12,7 @@ export async function notFoundOrRedirect(lang: string, path: string): Promise<ne
     if (r.status_code === 301 || r.status_code === 308) permanentRedirect(to);
     redirect(to);
   }
+  // Never cache a "not found" for this URL: the owner may publish a page/product here at any moment.
+  await connection();
   notFound();
 }

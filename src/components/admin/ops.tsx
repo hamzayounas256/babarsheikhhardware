@@ -10,9 +10,12 @@ import { Alert, Button, Input } from "@/components/ui";
 type Res = { ok: boolean; error?: string };
 
 /** Button that runs a server action, refreshes the page and shows errors inline. */
-export function ActionButton({ action, children, confirm, variant = "primary", size = "md", onDone, className }: {
+export function ActionButton({ action, children, confirm, variant = "primary", size = "md", onDone, goTo, className }: {
   action: () => Promise<Res & Record<string, unknown>>; children: React.ReactNode; confirm?: string;
-  variant?: "primary" | "accent" | "outline" | "ghost" | "danger" | "subtle"; size?: "sm" | "md"; onDone?: (r: Record<string, unknown>) => void; className?: string;
+  variant?: "primary" | "accent" | "outline" | "ghost" | "danger" | "subtle"; size?: "sm" | "md"; onDone?: (r: Record<string, unknown>) => void;
+  /** after success, open `${goTo}/${result.id}` (e.g. the record the action just created) */
+  goTo?: string;
+  className?: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -26,6 +29,7 @@ export function ActionButton({ action, children, confirm, variant = "primary", s
           const r = await action();
           if (!r.ok) { setError(r.error ?? "Failed"); return; }
           onDone?.(r);
+          if (goTo && typeof r.id === "string") { router.push(`${goTo}/${r.id}`); return; }
           router.refresh();
         });
       }}>{children}</Button>

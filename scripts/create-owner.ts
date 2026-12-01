@@ -43,12 +43,9 @@ async function main() {
 
   const { data: role, error: rErr } = await sb.from("roles").select("id").eq("key", "owner").single();
   if (rErr) throw rErr;
-  const { data: has, error: hErr } = await sb.from("user_roles").select("role_id").eq("user_id", userId).eq("role_id", role.id);
-  if (hErr) throw hErr;
-  if (!has.length) {
-    const { error: urErr } = await sb.from("user_roles").insert({ user_id: userId, role_id: role.id });
-    if (urErr) throw urErr;
-  }
+  // one role per user (user_roles.user_id is the primary key)
+  const { error: urErr } = await sb.from("user_roles").upsert({ user_id: userId, role_id: role.id }, { onConflict: "user_id" });
+  if (urErr) throw urErr;
   console.log("Owner role assigned.");
 
   const { data: link, error: lErr } = await sb.auth.admin.generateLink({ type: "recovery", email });

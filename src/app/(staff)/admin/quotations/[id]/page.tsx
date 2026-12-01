@@ -8,7 +8,6 @@ import { whatsappUrl } from "@/lib/utils/links";
 import { AdminPage, Panel, StatusBadge } from "@/components/admin/page";
 import { ActionButton, LinesEditor, type Line } from "@/components/admin/ops";
 import { Alert, buttonClass } from "@/components/ui";
-import { GoTo } from "../goto";
 import { QuotationMeta } from "./quotation-meta";
 
 const transitions: Record<string, { to: string; label: string; variant?: "accent" | "outline" | "ghost" }[]> = {
@@ -69,7 +68,7 @@ export default async function QuotationPage({ params }: PageProps<"/admin/quotat
             <Panel title="Next steps">
               <div className="flex flex-col gap-2">
                 {can(staff, "inventory.manage") && <ActionButton variant="outline" action={reserveQuotationStock.bind(null, q.id)}>Hold stock for this order</ActionButton>}
-                {can(staff, "sales.manage") && <GoTo base="/admin/invoices"><ActionButton variant="accent" action={createInvoiceFromQuotation.bind(null, q.id)}>Create invoice</ActionButton></GoTo>}
+                {can(staff, "sales.manage") && <ActionButton variant="accent" goTo="/admin/invoices" action={createInvoiceFromQuotation.bind(null, q.id)}>Create invoice</ActionButton>}
               </div>
               {invoices.length > 0 && <ul className="mt-3 text-sm">{invoices.map((i) => <li key={i.id}><Link href={`/admin/invoices/${i.id}`} className="underline">{i.number ?? "Draft invoice"}</Link> <StatusBadge value={i.status} /></li>)}</ul>}
             </Panel>

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { authorize } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { defaultConfig, isSectionType, sectionDefs, validateSection, type Field } from "@/lib/cms/sections";
@@ -16,7 +16,12 @@ const pageSlug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(-[a-z0-9]+)*(
 async function invalidatePage(slug?: string) {
   updateTag(TAG.pages); updateTag(TAG.media); updateTag(TAG.menus);
   updateTag(TAG.page("__home__"));
-  if (slug) updateTag(TAG.page(slug));
+  if (slug) {
+    updateTag(TAG.page(slug));
+    // Also drop any cached copy of this exact URL (e.g. a "not found" cached because someone opened the
+    // address before the page existed). English pages are served from /en internally.
+    for (const path of [`/en/${slug}`, `/ur/${slug}`]) revalidatePath(path); // internal (rewritten) paths
+  }
 }
 
 export async function createPage(input: { title: string; slug: string; template?: string; is_legal?: boolean }): Promise<R<{ id: string }>> {

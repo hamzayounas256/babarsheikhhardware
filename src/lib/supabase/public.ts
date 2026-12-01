@@ -1,4 +1,5 @@
 import "server-only";
+import { loggingFetch } from "./log-fetch";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getPublicEnv } from "@/config/env";
 
@@ -15,6 +16,7 @@ export function createPublicClient() {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      global: { fetch: loggingFetch },
       auth: {
         persistSession: false,
         autoRefreshToken: false,

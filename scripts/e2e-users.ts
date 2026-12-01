@@ -36,7 +36,11 @@ async function main() {
       if (existing) {
         await admin.from("user_roles").delete().eq("user_id", existing.id);
         const { error } = await admin.auth.admin.deleteUser(existing.id);
-        console.log(`${u.email}: ${error ? "delete failed: " + error.message : "deleted"}`);
+        if (!error) { console.log(`${u.email}: deleted`); continue; }
+        // Audit-log history can block deletion: make the account inert instead (no role, inactive, banned).
+        await admin.from("profiles").update({ is_active: false }).eq("id", existing.id);
+        const ban = await admin.auth.admin.updateUserById(existing.id, { ban_duration: "876000h" });
+        console.log(`${u.email}: kept for audit history — ${ban.error ? "ban failed: " + ban.error.message : "deactivated and banned"}`);
       }
     }
     return;
@@ -46,7 +50,7 @@ async function main() {
     const password = randomBytes(18).toString("base64url") + "9a";
     let user = await findUser(u.email);
     if (user) {
-      await admin.auth.admin.updateUserById(user.id, { password });
+      await admin.auth.admin.updateUserById(user.id, { password, ban_duration: "none" });
     } else {
       const { data, error } = await admin.auth.admin.createUser({ email: u.email, password, email_confirm: true, user_metadata: { full_name: u.name } });
       if (error) throw new Error(`${u.email}: ${error.message}`);

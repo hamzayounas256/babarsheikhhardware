@@ -15,6 +15,37 @@ _Status as of 2026-12-01. Only things that were actually executed are listed as 
 
 **This validates SQL, constraints, triggers, functions, grants and RLS semantics on genuine PostgreSQL. It does not validate Supabase Auth, the Storage HTTP API, PostgREST exposure, or multi-connection concurrency.**
 
+## Update — 2026-12-02: admin write flows + speed (production build, live Supabase, installed Chrome)
+Tools: `scripts/qa-admin-sweep.mts` (every admin page + linked detail/new pages) and
+`scripts/qa-admin-flows.mts` (write flows), run against `next build && next start`.
+
+| Area | Result |
+|---|---|
+| Admin page sweep | 72/72 pages HTTP 200, no error screens, no browser errors, no failed database requests in the server log |
+| Products | create → add priced variant → publish → visible on website with price → edit existing (persists after reload) → archive: PASS |
+| Settings, theme (draft + publish), categories (create/delete), menus (add/delete), brands & FAQs (create/edit/delete) | PASS |
+| Page builder | add section, draft not public, publish, hide + publish, roll back, edit published page → **first** public visit shows the change, archive: PASS. See limitation below. |
+| Repairs | public request → reference + tracking code → admin "Receive & open job" → status update → customer tracking page: PASS |
+| Enquiries | public contact → admin status + internal note (persist after reload) → create quotation: PASS |
+| Stock | adjustment recorded and shown in movement history: PASS |
+| Media, attribute values | upload, add value: PASS |
+
+Defects found and fixed in this pass:
+1. **Every product edit page returned 404** — the editor query embedded `related_products`, which has two foreign keys to `products` (ambiguous embed, PGRST201); the page treated the error as "not found". Fixed by naming the FK; the page now throws on query errors instead of 404ing.
+2. No visible **Edit** action on the products list — added Edit / View buttons.
+3. **Quotations and Invoices list pages crashed** to client rendering (`React.Children.only` in a wrapper that cloned a server-passed client element). Replaced with a serializable `goTo` prop on `ActionButton`.
+4. Admin pages logged "Date.now() while prerendering" (Supabase Auth expiry checks running during Partial Prefetching prerenders) — `connection()` added to the cookie-based Supabase client.
+5. Failed Supabase requests were silent — all server clients now log `[supabase] <table> -> <status> <code | message>` (no data or secrets).
+6. Navigations waited on the server with no feedback — `loading.tsx` added for the admin and the storefront.
+7. Speed: all products/categories/services/guides are prerendered at build (was 50 each; now 667 pages); product-page follow-up queries run in parallel; category filter loading reduced from 3 sequential round trips to 1; `vercel.json` pins functions to Singapore next to the database.
+8. A "not found" response could be cached for a URL before its page existed — 404s are now request-time and publishing purges the page's exact URLs.
+
+Measured click-to-page (production build on the owner's PC, database in Singapore): product → product 0.2–0.5 s; first (cold) visit to a category 1.6 s, warm ~0.2 s. On Vercel `sin1` the database round trips drop from ~150 ms to a few ms each.
+
+Known limitation: if a page's address was opened in a browser **before** the page existed, the first few seconds of visits after publishing may still show "not found" while the page regenerates; it then serves normally. Pages/products whose address wasn't opened beforehand, and edits to existing pages, show on the first visit.
+
+Not covered by these flows: invoices/payments recording, purchases, staff role assignment, CSV import, forms builder (pages load without errors; save actions not exercised).
+
 ## Update — session 2 (live Supabase)
 
 | Check | Result |

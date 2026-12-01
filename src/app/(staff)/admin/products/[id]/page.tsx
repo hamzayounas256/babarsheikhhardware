@@ -27,13 +27,14 @@ export default async function ProductEditPage({ params }: PageProps<"/admin/prod
   let product: EditorData["product"] = null;
   let previews: Record<string, PickedMedia> = {};
   if (!isNew) {
-    const { data: p } = await sb.from("products").select(
+    const { data: p, error: pErr } = await sb.from("products").select(
       "*, product_categories(category_id, is_primary), product_aliases(alias, kind), " +
       "product_attribute_values(attribute_id, option_id, value_text, value_number, value_number_max, value_bool), " +
-      "product_media(media_id, role, sort_order, is_primary), related_products(related_product_id, kind, sort_order), " +
+      "product_media(media_id, role, sort_order, is_primary), related_products!related_products_product_id_fkey(related_product_id, kind, sort_order), " +
       "product_compatibility(appliance_model_id, is_verified, notes), " +
       "product_variants(id, sku, barcode, name, retail_price, discount_price, selling_unit_id, weight_kg, track_inventory, availability, is_active, is_default, sort_order, archived_at, variant_attribute_values(attribute_id, option_id))",
     ).eq("id", id).maybeSingle();
+    if (pErr) throw new Error(`Could not load product: ${pErr.message}`);
     if (!p) notFound();
     product = p as unknown as NonNullable<EditorData["product"]>;
     const variantIds = product.product_variants.map((v) => v.id);

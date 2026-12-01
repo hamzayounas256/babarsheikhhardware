@@ -1,6 +1,8 @@
 import "server-only";
+import { loggingFetch } from "./log-fetch";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getPublicEnv } from "@/config/env";
 
 /**
@@ -10,6 +12,9 @@ import { getPublicEnv } from "@/config/env";
  * All queries run as the signed-in user and are therefore subject to RLS.
  */
 export async function createClient() {
+  // Signed-in work must only run for a real request. Without this, Partial Prefetching prerenders admin
+  // pages with cookies available and Supabase Auth's session-expiry checks call Date.now() mid-prerender.
+  await connection();
   const env = getPublicEnv();
   const cookieStore = await cookies();
 
@@ -17,6 +22,7 @@ export async function createClient() {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      global: { fetch: loggingFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();

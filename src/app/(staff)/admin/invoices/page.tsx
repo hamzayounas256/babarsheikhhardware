@@ -6,7 +6,6 @@ import { formatDate, formatPKR } from "@/lib/utils/format";
 import { AdminPage, DataTable, StatusBadge } from "@/components/admin/page";
 import { ActionButton } from "@/components/admin/ops";
 import { buttonClass, Select } from "@/components/ui";
-import { GoTo } from "../quotations/goto";
 
 export default async function InvoicesPage({ searchParams }: PageProps<"/admin/invoices">) {
   await requirePermission("sales.manage");
@@ -19,7 +18,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/admin/i
   const outstanding = (data ?? []).filter((i) => ["issued", "partially_paid"].includes(i.status)).reduce((s, i) => s + Number(i.total) - Number(i.amount_paid), 0);
   return (
     <AdminPage title="Invoices & payments" description={`Offline sales records (cash, bank transfer, Easypaisa, JazzCash, cheque). Outstanding on this list: ${formatPKR(outstanding)}.`}
-      actions={<GoTo><ActionButton variant="accent" action={createBlankInvoice.bind(null, null, null)}>New invoice</ActionButton></GoTo>}>
+      actions={<ActionButton variant="accent" goTo="/admin/invoices" action={createBlankInvoice.bind(null, null, null)}>New invoice</ActionButton>}>
       <form className="mb-4 flex gap-2">
         <label htmlFor="status" className="sr-only">Status</label>
         <Select id="status" name="status" defaultValue={status} className="w-44"><option value="">All</option>{["draft", "issued", "partially_paid", "paid", "void"].map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}</Select>

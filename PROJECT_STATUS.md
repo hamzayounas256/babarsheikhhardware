@@ -23,7 +23,7 @@ hero, cards, footer) and an SEO/performance pass was done.
 | Admin while signed in | ✅ (read paths) | Playwright as test administrator: dashboard, products, categories, pages, services, enquiries, stock, settings, menus, theme all 200 with live data; technician redirected to access-denied for settings/staff |
 | SEO | ✅ | Self-canonical + hreflang (en/ur/x-default) on all public pages; local-intent titles; HardwareStore (+services catalogue, area served), Product, Service, FAQ, Breadcrumb, Article JSON-LD; `/api/og` share image; optional `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` |
 | Performance | ✅ | `next build` OK (347 pages prerendered). Cold mobile (4× CPU, 1.6 Mbps) median LCP: home 2.47 s, product 1.79 s, Urdu home 3.03 s; CLS 0 everywhere. Urdu font no longer preloaded on English pages (−160 KB) |
-| Admin write paths in browser (create/edit product, page builder publish, repair workflow) | ⚠️ not re-run this session | DB functions covered by integration tests |
+| Admin write paths (products, settings, theme, categories, menus, brands, FAQs, page builder, repairs, enquiries, stock, media) | ✅ | 2026-12-02: `scripts/qa-admin-flows.mts` 23/24 pass on the production build (the 1 is the documented pre-visited-URL edge case); `scripts/qa-admin-sweep.mts` 72/72 admin pages; see TESTING_REPORT |
 
 ## Needs the owner
 1. **Owner account**: `npx tsx scripts/create-owner.ts <email> "<name>"` prints a one-time password link (account for codewithhamzayounas@gmail.com was requested).
@@ -34,6 +34,9 @@ hero, cards, footer) and an SEO/performance pass was done.
 6. Supabase dashboard login in the automation browser loops back to sign-in; work was done via the API key instead. No schema changes were needed.
 
 ## Known limitations
+- Invoices/payments, purchases, staff role assignment, CSV import and the forms builder load without errors but their save actions were not exercised in a browser.
+- Leftover hidden test rows (one archived "E2E Test Burner Cap" with a stock movement, one E2E repair job) need `scripts/e2e-cleanup.sql` in the Supabase SQL editor (history tables are immutable by design).
+- `npm run dev` on this PC is slow and memory-hungry (Turbopack, ~3 GB; little page-file space on C:). Judge speed with `npm run build && npm start`.
 - Two test auth users (`e2e-admin@…test`, `e2e-technician@…test`) could not be hard-deleted (audit-log references); they have no roles, are deactivated and banned.
 - `npm run build` can run out of memory on this machine while the dev server runs; use `NODE_OPTIONS=--max-old-space-size=6144`.
 - Unknown URLs return the not-found page with `noindex` but HTTP 200 under Partial Prerendering (framework behaviour).

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { authorize } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeHtml } from "@/lib/security/sanitize";
@@ -186,7 +186,12 @@ export async function saveProduct(input: unknown): Promise<R & { slug?: string }
   const { data, error } = await sb.rpc("save_product", { p: d });
   if (error) return { ok: false, error: await friendlyDbError(error) };
   updateTag(TAG.products); updateTag(TAG.product(d.slug));
-  if (oldRow?.slug && oldRow.slug !== d.slug) { updateTag(TAG.product(oldRow.slug)); updateTag(TAG.redirects); }
+  // drop cached copies of this exact product URL (see invalidatePage in cms-actions)
+  for (const path of [`/en/products/${d.slug}`, `/ur/products/${d.slug}`]) revalidatePath(path); // internal (rewritten) paths
+  if (oldRow?.slug && oldRow.slug !== d.slug) {
+    updateTag(TAG.product(oldRow.slug)); updateTag(TAG.redirects);
+    for (const path of [`/en/products/${oldRow.slug}`, `/ur/products/${oldRow.slug}`]) revalidatePath(path);
+  }
   return { ok: true, id: data as string, slug: d.slug };
 }
 const d2 = (h: string | null) => (h ? sanitizeHtml(h) : null);

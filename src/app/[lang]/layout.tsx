@@ -6,6 +6,7 @@ import { dir, getDictionary, isLocale, locales } from "@/lib/i18n/config";
 import { getSettings } from "@/lib/data/public";
 import { mediaUrl } from "@/lib/media";
 import { SiteFooter, SiteHeader, ThemeStyle, WhatsAppFloat } from "@/components/layout/site-chrome";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { Container, Skeleton } from "@/components/ui";
 import { telHref } from "@/lib/utils/links";
 
@@ -75,11 +76,14 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   const { lang: raw } = await params;
   const lang = isLocale(raw) ? raw : "en";
   return (
-    <html lang={lang} dir={dir(lang)} className={`${fontVars} h-full antialiased`}>
+    <html lang={lang} dir={dir(lang)} data-scroll-behavior="smooth" className={`${fontVars} h-full antialiased`}>
       <head>
         <ThemeStyle />
       </head>
       <body className="flex min-h-full flex-col">
+        <Suspense fallback={null}>
+          <ScrollToTop />
+        </Suspense>
         <Suspense fallback={<HeaderFallback />}>
           <SiteHeader lang={lang} />
         </Suspense>
