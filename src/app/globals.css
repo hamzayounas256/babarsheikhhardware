@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. These are DEFAULTS: the theme customizer (Phase 3) overrides the
+ * --brand-* / --radius / --font-* values at runtime from the database via a
+ * validated <style> block, so components must only reference tokens, never raw hex.
+ */
+:root {
+  /* Brand */
+  --brand-navy: #142334;
+  --brand-charcoal: #111827;
+  --brand-orange: #f97316;
+  --brand-orange-strong: #c2410c; /* AA contrast on white for text/links */
+  --brand-steel: #64748b;
+  --brand-on-navy: #ffffff;
+  --brand-on-orange: #111827;
+
+  /* Surfaces */
+  --background: #f5f7fa;
+  --surface: #ffffff;
+  --surface-muted: #eef1f5;
+  --foreground: #111827;
+  --foreground-muted: #475569; /* AA on --background and --surface */
+  --border: #d8dee6;
+
+  /* Feedback */
+  --success: #15803d;
+  --danger: #dc2626;
+  --warning: #b45309;
+
+  /* Shape & rhythm */
+  --radius: 0.625rem;
+  --container-max: 80rem;
+  --section-space: 4rem;
+
+  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.06), 0 4px 12px rgb(17 24 39 / 0.06);
+  --ring: #2563eb;
+
+  --font-heading-choice: var(--font-manrope);
+  --font-body-choice: var(--font-inter);
+  --base-font-size: 16px;
+  --image-ratio: 1 / 1;
+}
+
+@theme inline {
+  --color-navy: var(--brand-navy);
+  --color-charcoal: var(--brand-charcoal);
+  --color-orange: var(--brand-orange);
+  --color-orange-strong: var(--brand-orange-strong);
+  --color-steel: var(--brand-steel);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--foreground-muted);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+
+  --radius-card: var(--radius);
+  --shadow-card: var(--shadow-card);
+
+  --font-sans: var(--font-body-choice), var(--font-urdu), system-ui, sans-serif;
+  --font-heading: var(--font-heading-choice), var(--font-urdu), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: var(--base-font-size);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  font-size: 1rem;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+/* Urdu: right-to-left, taller line height for Nastaliq-style glyphs */
+html[lang="ur"] body {
+  line-height: 1.9;
+}
+
+/* Visible, high-contrast keyboard focus everywhere (WCAG 2.4.7 / 2.4.11) */
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Rich text from the CMS (already sanitized) */
+.prose-content { line-height: 1.75; }
+.prose-content > * + * { margin-top: 1em; }
+.prose-content h2 { font-size: 1.5rem; font-weight: 800; color: var(--brand-navy); margin-top: 1.6em; }
+.prose-content h3 { font-size: 1.25rem; font-weight: 700; color: var(--brand-navy); margin-top: 1.4em; }
+.prose-content ul { list-style: disc; padding-inline-start: 1.4em; }
+.prose-content ol { list-style: decimal; padding-inline-start: 1.4em; }
+.prose-content a { color: var(--brand-orange-strong); text-decoration: underline; text-underline-offset: 2px; }
+.prose-content blockquote { border-inline-start: 4px solid var(--brand-orange); padding-inline-start: 1em; color: var(--foreground-muted); }
+.prose-content table { width: 100%; border-collapse: collapse; }
+.prose-content th, .prose-content td { border: 1px solid var(--border); padding: 0.5em 0.75em; text-align: start; }
+.prose-content img { border-radius: var(--radius); max-width: 100%; height: auto; }
+
+.aspect-product { aspect-ratio: var(--image-ratio); }
+
+/* horizontal scrollers (carousels) without visible scrollbars, still keyboard/touch scrollable */
+.scroll-row { scrollbar-width: none; scroll-snap-type: x mandatory; }
+.scroll-row::-webkit-scrollbar { display: none; }
+.scroll-row > * { scroll-snap-align: start; }
