@@ -116,7 +116,7 @@ export const themeSchema = z.object({
   background: hex.default("#F5F7FA"),
   surface: hex.default("#FFFFFF"),
   text: hex.default("#111827"),
-  radius: z.coerce.number().min(0).max(24).default(10),
+  radius: z.coerce.number().min(0).max(24).default(12),
   heading_font: z.enum(fontOptions).default("manrope"),
   body_font: z.enum(fontOptions).default("inter"),
   font_scale: z.enum(["sm", "md", "lg"]).default("md"),
@@ -187,7 +187,7 @@ export function themeToCss(t: ThemeSettings): string {
     "--font-body-choice": fonts[t.body_font],
     "--base-font-size": scale,
     "--image-ratio": { square: "1 / 1", "4:3": "4 / 3", "3:4": "3 / 4" }[t.image_ratio],
-    "--shadow-card": t.card_style === "shadow" ? "0 1px 2px rgb(17 24 39 / 0.06), 0 4px 12px rgb(17 24 39 / 0.06)" : "none",
+    "--shadow-card": t.card_style === "shadow" ? "0 1px 2px rgb(15 23 42 / 0.05), 0 8px 24px -12px rgb(15 23 42 / 0.18)" : "none",
     "--border": t.card_style === "flat" ? "transparent" : "#d8dee6",
   };
   return `:root{${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";")}}`;

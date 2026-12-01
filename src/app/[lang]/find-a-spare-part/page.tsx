@@ -1,3 +1,4 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getDictionary } from "@/lib/i18n/config";
 import { Alert, Container } from "@/components/ui";
@@ -7,7 +8,7 @@ import { SparePartForm } from "@/components/forms/public-forms";
 export async function generateMetadata({ params }: PageProps<"/[lang]/find-a-spare-part">): Promise<Metadata> {
   const { lang } = await params;
   const t = getDictionary(lang);
-  return { title: t.spare.title, description: t.spare.intro };
+  return { title: t.spare.title, description: t.spare.intro, alternates: seoAlternates(lang, "/find-a-spare-part") };
 }
 
 export default async function FindPartPage({ params }: PageProps<"/[lang]/find-a-spare-part">) {

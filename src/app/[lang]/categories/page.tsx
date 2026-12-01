@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCategoryTree } from "@/lib/data/public";
@@ -7,7 +8,7 @@ import { PageHeader } from "@/components/storefront/page-header";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/categories">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).nav.categories };
+  return pageMeta(lang, "categories", "/categories");
 }
 
 export default async function CategoriesPage({ params }: PageProps<"/[lang]/categories">) {

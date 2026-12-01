@@ -1,3 +1,4 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -18,9 +19,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/categories
   if (!found) return {};
   const c = found.category;
   return {
-    title: pick(lang, c.name, c.name_ur),
+    title: lang === "ur" ? `${pick(lang, c.name, c.name_ur)} — لاہور` : `${c.name} in Lahore`,
     description: stripHtml(pick(lang, c.description, c.description_ur), 160) || undefined,
-    alternates: { canonical: `/categories/${c.path}` },
+    alternates: seoAlternates(lang, `/categories/${c.path}`),
   };
 }
 

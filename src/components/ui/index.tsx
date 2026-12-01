@@ -2,6 +2,9 @@ import * as React from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils/cn";
 import { mediaUrl, type MediaRef } from "@/lib/media";
+import { ArtTile } from "./art";
+
+export { ArtIcon, ArtTile, artFor, type ArtKey } from "./art";
 
 // ---------------------------------------------------------------------------
 // Button
@@ -10,8 +13,8 @@ type Variant = "primary" | "accent" | "outline" | "ghost" | "danger" | "subtle";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-navy text-[var(--brand-on-navy)] hover:opacity-90",
-  accent: "bg-orange text-[var(--brand-on-orange)] hover:opacity-90",
+  primary: "bg-navy text-[var(--brand-on-navy)] shadow-sm hover:brightness-125 active:translate-y-px",
+  accent: "bg-orange text-[var(--brand-on-orange)] shadow-[0_8px_20px_-8px_var(--brand-orange)] hover:brightness-105 active:translate-y-px",
   outline: "border border-border bg-surface text-foreground hover:bg-surface-muted",
   ghost: "text-foreground hover:bg-surface-muted",
   danger: "bg-danger text-white hover:opacity-90",
@@ -26,7 +29,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-card font-semibold transition-colors",
+    "inline-flex items-center justify-center gap-2 rounded-card font-bold transition-[filter,background-color,transform,box-shadow] duration-150",
     "disabled:cursor-not-allowed disabled:opacity-50 select-none whitespace-nowrap",
     variants[variant], sizes[size], className,
   );
@@ -122,12 +125,13 @@ export function Badge({ className, tone = "neutral", ...props }: React.HTMLAttri
   return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold", tones[tone], className)} {...props} />;
 }
 
-export function SectionHeading({ title, subtitle, action, className, as: Tag = "h2" }: {
-  title: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; className?: string; as?: "h1" | "h2";
+export function SectionHeading({ title, subtitle, action, className, eyebrow, as: Tag = "h2" }: {
+  title: React.ReactNode; subtitle?: React.ReactNode; action?: React.ReactNode; className?: string; eyebrow?: React.ReactNode; as?: "h1" | "h2";
 }) {
   return (
     <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-3", className)}>
       <div className="min-w-0">
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
         <Tag className={cn("font-extrabold text-navy", Tag === "h1" ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl")}>{title}</Tag>
         {subtitle && <p className="mt-2 max-w-2xl text-muted">{subtitle}</p>}
       </div>
@@ -163,19 +167,16 @@ export function Alert({ tone = "info", children, className }: { tone?: "info" | 
 
 /** Image from the media library with a neutral fallback when no photo exists yet. */
 export function MediaImage({
-  media, alt, className, sizes = "(max-width: 768px) 50vw, 25vw", priority, fill = true, fallbackLabel,
-}: { media: MediaRef | null | undefined; alt?: string; className?: string; sizes?: string; priority?: boolean; fill?: boolean; fallbackLabel?: string }) {
+  media, alt, className, sizes = "(max-width: 768px) 50vw, 25vw", priority, fill = true, fallbackLabel, artHint,
+}: {
+  media: MediaRef | null | undefined; alt?: string; className?: string; sizes?: string; priority?: boolean; fill?: boolean;
+  fallbackLabel?: string;
+  /** category path / name used to pick an illustration when there is no photo */
+  artHint?: string | null;
+}) {
   const src = mediaUrl(media?.storage_path);
   if (!src) {
-    return (
-      <div className={cn("flex h-full w-full items-center justify-center bg-surface-muted text-steel", className)} role="img" aria-label={fallbackLabel ?? alt ?? "No photo yet"}>
-        <svg viewBox="0 0 48 48" className="h-1/3 max-h-16 w-1/3 max-w-16 opacity-50" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-          <rect x="6" y="10" width="36" height="28" rx="3" />
-          <circle cx="17" cy="20" r="4" />
-          <path d="M6 34l11-10 9 8 6-5 10 9" />
-        </svg>
-      </div>
-    );
+    return <ArtTile hint={artHint ?? fallbackLabel ?? alt} label={fallbackLabel || alt || undefined} className={className} />;
   }
   const altText = alt ?? media?.alt_text ?? "";
   if (fill) return <Image src={src} alt={altText} fill sizes={sizes} priority={priority} className={cn("object-cover", className)} />;

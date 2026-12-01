@@ -1,3 +1,4 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getBlogPost, getSettings, getStaticSlugs } from "@/lib/data/public";
 import { notFoundOrRedirect } from "@/lib/data/redirect";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/blog/[slug
   if (!p) return {};
   const description = stripHtml(pick(lang, p.excerpt, p.excerpt_ur) || pick(lang, p.body, p.body_ur), 160);
   return {
-    title: pick(lang, p.title, p.title_ur), description: description || undefined, alternates: { canonical: `/blog/${p.slug}` },
+    title: pick(lang, p.title, p.title_ur), description: description || undefined, alternates: seoAlternates(lang, `/blog/${p.slug}`),
     openGraph: { type: "article", publishedTime: p.published_at ?? undefined, images: p.cover ? [{ url: mediaUrl(p.cover.storage_path)! }] : undefined },
   };
 }

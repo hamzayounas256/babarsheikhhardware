@@ -10,7 +10,8 @@ import { isSafeLink, telHref, whatsappUrl } from "@/lib/utils/links";
 import { dayLabels, days } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils/cn";
 import { formatDate, formatPKR } from "@/lib/utils/format";
-import { buttonClass, Container, MediaImage } from "@/components/ui";
+import { ArtIcon, ArtTile, artFor, buttonClass, Container, MediaImage, type ArtKey } from "@/components/ui";
+import { SearchBox } from "@/components/layout/header-client";
 import { ProductGrid } from "@/components/storefront/catalog";
 import { HeroSlider } from "./hero-slider";
 import { ContactForm } from "@/components/forms/public-forms";
@@ -34,15 +35,28 @@ function Shell({ c, children, className }: { c: C; children: React.ReactNode; cl
   return <section id={anchor && /^[a-z0-9-]+$/i.test(anchor) ? anchor : undefined} className={cn(bg, pad, className)}>{children}</section>;
 }
 
-function Heading({ c, lang, onDark }: { c: C; lang: string; onDark?: boolean }) {
+function Heading({ c, lang, onDark, eyebrow, action }: { c: C; lang: string; onDark?: boolean; eyebrow?: string; action?: React.ReactNode }) {
   const title = tr(c, "title", lang);
   const sub = tr(c, "subtitle", lang);
   if (!title && !sub) return null;
   return (
-    <div className="mb-6">
-      {title && <h2 className={cn("text-2xl font-extrabold sm:text-3xl", onDark ? "" : "text-navy")}>{title}</h2>}
-      {sub && <p className={cn("mt-2 max-w-2xl", onDark ? "opacity-90" : "text-muted")}>{sub}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl">
+        {eyebrow && <p className={cn("eyebrow mb-2", onDark && "text-orange")}>{eyebrow}</p>}
+        {title && <h2 className={cn("text-2xl font-extrabold tracking-tight sm:text-[2rem]", onDark ? "" : "text-navy")}>{title}</h2>}
+        {sub && <p className={cn("mt-2 text-[1.02rem]", onDark ? "opacity-85" : "text-muted")}>{sub}</p>}
+      </div>
+      {action}
     </div>
+  );
+}
+
+function ViewAll({ lang, path }: { lang: string; path: string }) {
+  return (
+    <Link href={href(lang, path)} className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-sm font-bold text-navy shadow-sm hover:border-navy/40">
+      {getDictionary(lang).catalog.viewAll}
+      <span aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+    </Link>
   );
 }
 
@@ -65,17 +79,86 @@ async function HeroBanner({ c, lang }: { c: C; lang: string }) {
   const cta = localHref(lang, s(c, "cta_link"));
   const sec = localHref(lang, s(c, "secondary_link"));
   const center = s(c, "align") === "center";
+  const t = getDictionary(lang);
+  const [tree, { business }, counts] = await Promise.all([getCategoryTree(), getSettings(), searchCatalog({ perPage: 1 })]);
+  const services = await getServices();
+  const chips = tree.slice(0, 6);
+  const buttons = (cta || sec) && (
+    <div className={cn("mt-7 flex flex-wrap gap-3", center && "justify-center")}>
+      {cta && <Link href={cta} className={buttonClass("accent", "lg", "px-7")}>{tr(c, "cta_label", lang) ?? t.common.learnMore}</Link>}
+      {sec && <Link href={sec} className={buttonClass("outline", "lg", "border-white/25 bg-white/10 text-white backdrop-blur hover:bg-white/20")}>{tr(c, "secondary_label", lang) ?? t.common.learnMore}</Link>}
+    </div>
+  );
+  const copy = (
+    <div className={cn("animate-rise", center && "mx-auto text-center")}>
+      {business.tagline && (
+        <p className={cn("mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/90 backdrop-blur sm:text-sm")}>
+          <span className="h-2 w-2 rounded-full bg-orange shadow-[0_0_0_4px_rgb(249_115_22/0.25)]" aria-hidden />
+          {pick(lang, business.tagline, business.tagline_ur)}
+        </p>
+      )}
+      {title && <h1 className="max-w-3xl text-[2.1rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">{title}</h1>}
+      {tr(c, "subtitle", lang) && <p className={cn("mt-5 max-w-2xl text-base text-white/80 sm:text-lg", center && "mx-auto")}>{tr(c, "subtitle", lang)}</p>}
+      <div className={cn("mt-7 max-w-xl rounded-[var(--radius-panel)] bg-white/10 p-1.5 shadow-2xl ring-1 ring-white/15 backdrop-blur", center && "mx-auto")}>
+        <SearchBox lang={lang} dict={t} action={href(lang, "/search")} size="lg" />
+      </div>
+      {chips.length > 0 && (
+        <div className={cn("mt-4 flex flex-wrap items-center gap-2 text-sm", center && "justify-center")}>
+          <span className="font-semibold text-white/60">{t.catalog.popular}:</span>
+          {chips.map((x) => (
+            <Link key={x.id} href={href(lang, `/categories/${x.path}`)} className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-medium text-white/85 transition-colors hover:border-orange hover:text-white">
+              {pick(lang, x.name, x.name_ur)}
+            </Link>
+          ))}
+        </div>
+      )}
+      {buttons}
+    </div>
+  );
+
+  if (media) {
+    return (
+      <section className="relative isolate overflow-hidden bg-navy text-white">
+        <div className="absolute inset-0 -z-10"><MediaImage media={media} alt="" priority sizes="100vw" /></div>
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/80 via-black/50 to-black/10" style={{ opacity: Math.max(0.4, n(c, "overlay", 45) / 60) }} aria-hidden />
+        <Container className="flex min-h-[30rem] flex-col justify-center py-16 sm:min-h-[36rem]">{copy}</Container>
+      </section>
+    );
+  }
+
+  const tiles = (["stove", "geyser", "burner", "tools"] as ArtKey[])
+    .map((art) => ({ art, path: tree.find((x) => artFor(x.path) === art)?.path ?? "" }))
+    .filter((x) => x.path);
+  const nameOf = (path: string) => { const x = tree.find((y) => y.path === path); return x ? pick(lang, x.name, x.name_ur) : ""; };
+
   return (
-    <section className="relative isolate overflow-hidden bg-navy text-white">
-      {media && <div className="absolute inset-0 -z-10"><MediaImage media={media} alt="" priority sizes="100vw" /></div>}
-      {media && <div className="absolute inset-0 -z-10 bg-black" style={{ opacity: n(c, "overlay", 45) / 100 }} aria-hidden />}
-      <Container className={cn("flex min-h-[22rem] flex-col justify-center py-16 sm:min-h-[28rem]", center && "items-center text-center")}>
-        {title && <h1 className="max-w-3xl text-4xl font-extrabold leading-tight sm:text-5xl">{title}</h1>}
-        {tr(c, "subtitle", lang) && <p className="mt-4 max-w-2xl text-lg text-white/90">{tr(c, "subtitle", lang)}</p>}
-        {(cta || sec) && (
-          <div className="mt-8 flex flex-wrap gap-3">
-            {cta && <Link href={cta} className={buttonClass("accent", "lg")}>{tr(c, "cta_label", lang) ?? "Learn more"}</Link>}
-            {sec && <Link href={sec} className={buttonClass("outline", "lg", "border-white/40 bg-white/10 text-white hover:bg-white/20")}>{tr(c, "secondary_label", lang) ?? "More"}</Link>}
+    <section className="bg-hero relative isolate overflow-hidden text-white">
+      <div className="bg-blueprint absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_30%,transparent)]" aria-hidden />
+      <Container className={cn("grid items-center gap-12 py-14 sm:py-20 lg:py-24", tiles.length >= 2 && !center && "lg:grid-cols-[1.1fr_0.9fr]")}>
+        {copy}
+        {tiles.length >= 2 && !center && (
+          <div className="relative hidden lg:block" aria-hidden>
+            <div className="grid grid-cols-2 gap-4">
+              {tiles.map((x, i) => (
+                <Link key={x.art} href={href(lang, `/categories/${x.path}`)} tabIndex={-1}
+                  className={cn("group overflow-hidden rounded-[var(--radius-panel)] bg-white shadow-2xl ring-1 ring-white/20 transition-transform hover:-translate-y-1", i % 2 === 1 && "translate-y-8")}>
+                  <div className="aspect-[4/3]"><ArtTile art={x.art} /></div>
+                  <p className="px-4 py-3 text-sm font-bold text-navy">{nameOf(x.path)}</p>
+                </Link>
+              ))}
+            </div>
+            {counts.total > 0 && (
+              <div className="animate-floaty absolute -start-8 top-1/2 rounded-card bg-white px-4 py-3 text-navy shadow-2xl">
+                <p className="text-2xl font-extrabold leading-none">{counts.total}+</p>
+                <p className="mt-1 text-xs font-semibold text-muted">{t.catalog.productsCount}</p>
+              </div>
+            )}
+            {services.length > 0 && (
+              <div className="animate-floaty absolute -bottom-14 start-1/4 flex items-center gap-3 rounded-card bg-orange px-4 py-3 text-[var(--brand-on-orange)] shadow-2xl [animation-delay:1.5s]">
+                <ArtIcon art="repair" className="h-9 w-9 rounded-full bg-white/90 p-1" />
+                <div><p className="text-sm font-extrabold leading-tight">{t.nav.repairs}</p><p className="text-xs font-semibold opacity-80">{t.common.requestRepair}</p></div>
+              </div>
+            )}
           </div>
         )}
       </Container>
@@ -100,10 +183,10 @@ async function Products({ c, lang, type }: { c: C; lang: string; type: SectionTy
   const limit = n(c, "limit", 8);
   const source = type === "featured_products" ? "featured" : type === "new_arrivals" ? "new" : s(c, "source") ?? "featured";
   let items;
+  let categoryPath: string | undefined;
   if (source === "manual") {
     items = await getProductCards(arr<string>(c, "product_ids").slice(0, limit));
   } else {
-    let categoryPath: string | undefined;
     if (source === "category" && s(c, "category_id")) {
       categoryPath = (await getCategories()).find((x) => x.id === s(c, "category_id"))?.path;
       if (!categoryPath) return null;
@@ -122,13 +205,11 @@ async function Products({ c, lang, type }: { c: C; lang: string; type: SectionTy
   return (
     <Shell c={c}>
       <Container>
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="text-2xl font-extrabold text-navy sm:text-3xl">{tr(c, "title", lang) ?? fallbackTitle}</h2>
-          <Link href={href(lang, "/products")} className="shrink-0 text-sm font-bold text-orange-strong hover:underline">{t.viewAll}</Link>
-        </div>
+        <Heading c={{ ...c, title: tr(c, "title", lang) ?? fallbackTitle, title_ur: undefined }} lang={lang}
+          action={<ViewAll lang={lang} path={categoryPath ? `/categories/${categoryPath}` : "/products"} />} />
         {type === "product_carousel" ? (
-          <div className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 pb-2">
-            {items.map((p) => <div key={p.id} className="w-[46%] shrink-0 sm:w-[30%] lg:w-[23%]"><ProductGrid items={[p]} lang={lang} columns={{ mobile: 1, tablet: 1, desktop: 1 }} /></div>)}
+          <div className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 pb-4 pt-1">
+            {items.map((p) => <div key={p.id} className="w-[62%] shrink-0 sm:w-[34%] lg:w-[23.5%]"><ProductGrid items={[p]} lang={lang} columns={{ mobile: 1, tablet: 1, desktop: 1 }} /></div>)}
           </div>
         ) : <ProductGrid items={items} lang={lang} columns={cols(c)} />}
       </Container>
@@ -148,23 +229,36 @@ async function Categories({ c, lang, type }: { c: C; lang: string; type: Section
   cats = cats.slice(0, limit);
   if (!cats.length) return null;
   const t = getDictionary(lang).catalog;
-  const tile = (x: (typeof cats)[number]) => (
-    <Link key={x.id} href={href(lang, `/categories/${x.path}`)}
-      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card hover:border-navy">
-      <div className="relative aspect-[4/3] bg-surface-muted"><MediaImage media={x.image} alt="" fallbackLabel={x.name} sizes="(max-width: 768px) 50vw, 25vw" /></div>
-      <span className="p-3 text-center font-bold text-foreground group-hover:text-navy">{pick(lang, x.name, x.name_ur)}</span>
-    </Link>
-  );
+  const all = await getCategories();
+  const kids = (id: string) => all.filter((x) => x.parent_id === id);
+  const tile = (x: (typeof cats)[number]) => {
+    const sub = kids(x.id);
+    return (
+      <Link key={x.id} href={href(lang, `/categories/${x.path}`)}
+        className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-navy/25 hover:shadow-lift">
+        <div className="relative aspect-[16/10] overflow-hidden">
+          <MediaImage media={x.image} alt="" artHint={x.path} sizes="(max-width: 768px) 50vw, 25vw" className="transition-transform duration-500 group-hover:scale-105" />
+        </div>
+        <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+          <span className="font-extrabold leading-snug text-navy">{pick(lang, x.name, x.name_ur)}</span>
+          {sub.length > 0 && (
+            <span className="mt-1 line-clamp-2 text-xs text-muted max-sm:hidden">{sub.slice(0, 4).map((k) => pick(lang, k.name, k.name_ur)).join(" · ")}</span>
+          )}
+          <span className="mt-auto inline-flex items-center gap-1 pt-2.5 text-xs font-bold text-orange-strong">
+            {t.explore} <span aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+          </span>
+        </div>
+      </Link>
+    );
+  };
   return (
     <Shell c={c}>
       <Container>
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="text-2xl font-extrabold text-navy sm:text-3xl">{tr(c, "title", lang) ?? t.shopByCategory}</h2>
-          <Link href={href(lang, "/categories")} className="shrink-0 text-sm font-bold text-orange-strong hover:underline">{t.viewAll}</Link>
-        </div>
+        <Heading c={{ ...c, title: tr(c, "title", lang) ?? t.shopByCategory, title_ur: undefined }} lang={lang} eyebrow={t.departments}
+          action={<ViewAll lang={lang} path="/categories" />} />
         {type === "category_carousel"
-          ? <div className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 pb-2">{cats.map((x) => <div key={x.id} className="w-40 shrink-0 sm:w-52">{tile(x)}</div>)}</div>
-          : <div className={gridCols(c)}>{cats.map(tile)}</div>}
+          ? <div className="scroll-row -mx-4 flex gap-4 overflow-x-auto px-4 pb-3">{cats.map((x) => <div key={x.id} className="w-44 shrink-0 sm:w-56">{tile(x)}</div>)}</div>
+          : <div className={cn(gridCols(c), "gap-3 sm:gap-5")}>{cats.map(tile)}</div>}
       </Container>
     </Shell>
   );
@@ -197,11 +291,21 @@ async function Promo({ c, lang }: { c: C; lang: string }) {
   const link = localHref(lang, s(c, "cta_link"));
   return (
     <Shell c={c}><Container>
-      <div className="relative isolate overflow-hidden rounded-card bg-navy px-6 py-10 text-white sm:px-10">
-        {media && <div className="absolute inset-0 -z-10"><MediaImage media={media} alt="" sizes="100vw" /><div className="absolute inset-0 bg-black/45" /></div>}
-        <p className="text-2xl font-extrabold sm:text-3xl">{title}</p>
-        {tr(c, "subtitle", lang) && <p className="mt-2 max-w-xl text-white/90">{tr(c, "subtitle", lang)}</p>}
-        {link && <Link href={link} className={buttonClass("accent", "md", "mt-6")}>{tr(c, "cta_label", lang) ?? "Learn more"}</Link>}
+      <div className="bg-hero relative isolate grid items-center gap-6 overflow-hidden rounded-[var(--radius-panel)] px-6 py-10 text-white shadow-lift sm:px-12 md:grid-cols-[1fr_auto]">
+        <div className="bg-blueprint absolute inset-0 -z-10" aria-hidden />
+        {media && <div className="absolute inset-0 -z-10"><MediaImage media={media} alt="" sizes="100vw" /><div className="absolute inset-0 bg-black/55" /></div>}
+        <div>
+          <p className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</p>
+          {tr(c, "subtitle", lang) && <p className="mt-2 max-w-xl text-white/85">{tr(c, "subtitle", lang)}</p>}
+          {link && <Link href={link} className={buttonClass("accent", "lg", "mt-6")}>{tr(c, "cta_label", lang) ?? getDictionary(lang).common.learnMore}</Link>}
+        </div>
+        {!media && (
+          <div className="hidden items-center gap-3 md:flex" aria-hidden>
+            {(["burner", "geyser", "heater"] as ArtKey[]).map((a, i) => (
+              <div key={a} className={cn("h-24 w-24 overflow-hidden rounded-card bg-white shadow-xl ring-4 ring-white/10", i === 1 && "-translate-y-4")}><ArtTile art={a} /></div>
+            ))}
+          </div>
+        )}
       </div>
     </Container></Shell>
   );
@@ -214,10 +318,19 @@ async function ImageText({ c, lang }: { c: C; lang: string }) {
   const media = s(c, "image") ? (await getMediaMap([s(c, "image")!]))[s(c, "image")!] : null;
   const link = localHref(lang, s(c, "cta_link"));
   return (
-    <Shell c={c}><Container className="grid items-center gap-8 md:grid-cols-2">
-      {media && <div className={cn("relative aspect-[4/3] overflow-hidden rounded-card", s(c, "image_position") === "right" && "md:order-2")}><MediaImage media={media} sizes="(max-width:768px) 100vw, 50vw" /></div>}
-      <div className={cn(!media && "md:col-span-2")}>
-        {title && <h2 className="text-2xl font-extrabold text-navy sm:text-3xl">{title}</h2>}
+    <Shell c={c}><Container className="grid items-center gap-10 md:grid-cols-2">
+      {media ? <div className={cn("relative aspect-[4/3] overflow-hidden rounded-[var(--radius-panel)] shadow-lift", s(c, "image_position") === "right" && "md:order-2")}><MediaImage media={media} sizes="(max-width:768px) 100vw, 50vw" /></div>
+        : (
+          <div className={cn("relative hidden md:block", s(c, "image_position") === "right" && "md:order-2")} aria-hidden>
+            <div className="grid grid-cols-3 gap-3">
+              {(["stove", "burner", "gas", "geyser", "tools", "pipe"] as ArtKey[]).map((a, i) => (
+                <div key={a} className={cn("aspect-square overflow-hidden rounded-card border border-border shadow-card", i % 2 === 1 && "translate-y-5")}><ArtTile art={a} /></div>
+              ))}
+            </div>
+          </div>
+        )}
+      <div>
+        {title && <h2 className="text-2xl font-extrabold tracking-tight text-navy sm:text-[2rem]">{title}</h2>}
         {body && <div className="prose-content mt-4" dangerouslySetInnerHTML={{ __html: body }} />}
         {link && <Link href={link} className={buttonClass("primary", "md", "mt-6")}>{tr(c, "cta_label", lang) ?? "Learn more"}</Link>}
       </div>
@@ -266,20 +379,30 @@ export async function ServiceCards({ c, lang }: { c: C; lang: string }) {
   services = services.slice(0, n(c, "limit", 6));
   if (!services.length) return null;
   const t = getDictionary(lang);
+  const onDark = s(c, "background") === "primary";
   return (
     <Shell c={c}><Container>
-      <Heading c={{ title: s(c, "title") ?? t.nav.repairs, title_ur: s(c, "title_ur"), subtitle: s(c, "subtitle"), subtitle_ur: s(c, "subtitle_ur") }} lang={lang} />
+      <Heading c={{ title: tr(c, "title", lang) ?? t.nav.repairs, subtitle: tr(c, "subtitle", lang) }} lang={lang} onDark={onDark} eyebrow={t.nav.repairs}
+        action={<ViewAll lang={lang} path="/services" />} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {services.map((x) => (
-          <Link key={x.id} href={href(lang, `/services/${x.slug}`)} className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card hover:border-navy">
-            {x.image && <div className="relative aspect-[16/9]"><MediaImage media={x.image} sizes="(max-width:768px) 100vw, 33vw" /></div>}
+          <Link key={x.id} href={href(lang, `/services/${x.slug}`)}
+            className="group relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface text-foreground shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-lift">
+            {x.image
+              ? <div className="relative aspect-[16/9]"><MediaImage media={x.image} sizes="(max-width:768px) 100vw, 33vw" /></div>
+              : null}
             <div className="flex flex-1 flex-col p-5">
-              <h3 className="text-lg font-bold text-navy">{pick(lang, x.name, x.name_ur)}</h3>
-              {x.summary && <p className="mt-2 text-sm text-muted">{pick(lang, x.summary, x.summary_ur)}</p>}
+              {!x.image && (
+                <div className="mb-4 h-14 w-14 overflow-hidden rounded-card ring-1 ring-border"><ArtTile hint={`${x.slug} ${x.name}`} iconClassName="h-3/4 w-3/4" /></div>
+              )}
+              <h3 className="text-lg font-extrabold text-navy">{pick(lang, x.name, x.name_ur)}</h3>
+              {x.summary && <p className="mt-2 line-clamp-3 text-sm text-muted">{pick(lang, x.summary, x.summary_ur)}</p>}
               {x.pricing_mode !== "quote" && x.pricing_mode !== "inspection_required" && x.price_from && (
                 <p className="mt-3 text-sm font-semibold">{x.pricing_mode === "from" ? `${t.product.from} ` : ""}{formatPKR(x.price_from)}</p>
               )}
-              <span className="mt-auto pt-4 text-sm font-bold text-orange-strong group-hover:underline">{t.common.learnMore} →</span>
+              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-orange-strong">
+                {t.common.learnMore} <span aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180">→</span>
+              </span>
             </div>
           </Link>
         ))}
@@ -333,8 +456,11 @@ export async function Faqs({ c, lang }: { c: C; lang: string }) {
   const items = await getFaqs("general", undefined, n(c, "limit", 8));
   if (!items.length) return null;
   return (
-    <Shell c={c}><Container className="max-w-3xl">
-      <Heading c={{ title: s(c, "title") ?? getDictionary(lang).nav.faqs, title_ur: s(c, "title_ur") }} lang={lang} />
+    <Shell c={c}><Container className="grid gap-8 lg:grid-cols-[1fr_1.6fr]">
+      <div>
+        <Heading c={{ title: s(c, "title") ?? getDictionary(lang).nav.faqs, title_ur: s(c, "title_ur") }} lang={lang} eyebrow={getDictionary(lang).nav.faqs} />
+        <Link href={href(lang, "/contact")} className={buttonClass("outline", "md")}>{getDictionary(lang).nav.contact}</Link>
+      </div>
       <FaqList items={items} lang={lang} />
     </Container></Shell>
   );
@@ -346,14 +472,14 @@ export function FaqList({ items, lang }: { items: { id: string; question: string
     mainEntity: items.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
   };
   return (
-    <div className="divide-y divide-border rounded-card border border-border bg-surface">
+    <div className="space-y-3">
       {items.map((f) => (
-        <details key={f.id} className="group p-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold">
+        <details key={f.id} className="group rounded-card border border-border bg-surface px-5 py-4 shadow-sm open:shadow-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-foreground [&::-webkit-details-marker]:hidden">
             {pick(lang, f.question, f.question_ur)}
-            <span className="text-xl transition-transform group-open:rotate-45" aria-hidden>+</span>
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-lg leading-none text-navy transition-transform group-open:rotate-45 group-open:bg-orange group-open:text-[var(--brand-on-orange)]" aria-hidden>+</span>
           </summary>
-          <p className="mt-3 whitespace-pre-line text-muted">{pick(lang, f.answer, f.answer_ur)}</p>
+          <p className="mt-3 whitespace-pre-line leading-relaxed text-muted">{pick(lang, f.answer, f.answer_ur)}</p>
         </details>
       ))}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
@@ -389,26 +515,50 @@ async function Gallery({ c, lang }: { c: C; lang: string }) {
 }
 
 export async function StoreInfo({ c, lang }: { c: C; lang: string }) {
-  const { business } = await getSettings();
+  const { business, site } = await getSettings();
   const t = getDictionary(lang);
   const hours = days.map((d) => business.opening_hours.find((h) => h.day === d)).filter((h) => h && (h.closed || (h.open && h.close)));
   if (!business.address && !hours.length && !business.maps_url) return null;
+  const phone = telHref(business.phone);
+  const wa = whatsappUrl(business.whatsapp, site.whatsapp_default_message);
   return (
     <Shell c={c}><Container>
-      <Heading c={{ title: s(c, "title") ?? t.contact.title, title_ur: s(c, "title_ur") }} lang={lang} />
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-card border border-border bg-surface p-6">
-          {business.address && <><p className="font-bold">{t.contact.address}</p><p className="mt-1 text-muted">{pick(lang, business.address, business.address_ur)}</p></>}
-          {business.maps_url && <a href={business.maps_url} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md", "mt-4")}>{t.contact.directions}</a>}
-        </div>
-        {hours.length > 0 && (
-          <div className="rounded-card border border-border bg-surface p-6">
-            <p className="mb-2 font-bold">{t.contact.hours}</p>
-            <ul className="space-y-1">
-              {hours.map((h) => <li key={h!.day} className="flex justify-between gap-4"><span>{dayLabels[h!.day]}</span><span dir="ltr">{h!.closed ? t.contact.closed : `${h!.open} – ${h!.close}`}</span></li>)}
-            </ul>
+      <div className="grid overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card md:grid-cols-[1.2fr_1fr]">
+        <div className="p-6 sm:p-10">
+          <p className="eyebrow mb-2">{t.common.visitUs}</p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-navy sm:text-[2rem]">{tr(c, "title", lang) ?? t.contact.title}</h2>
+          {business.address && (
+            <div className="mt-6 flex gap-3">
+              <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange/15 text-orange-strong" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
+              </span>
+              <div><p className="font-bold">{t.contact.address}</p><p className="mt-0.5 text-muted">{pick(lang, business.address, business.address_ur)}</p></div>
+            </div>
+          )}
+          <div className="mt-7 flex flex-wrap gap-3">
+            {business.maps_url && <a href={business.maps_url} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md")}>{t.contact.directions}</a>}
+            {phone && <a href={phone} className={buttonClass("outline", "md")} dir="ltr">{business.phone}</a>}
+            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md")}>WhatsApp</a>}
+            <Link href={href(lang, "/contact")} className={buttonClass(business.maps_url ? "ghost" : "primary", "md")}>{t.nav.contact}</Link>
           </div>
-        )}
+        </div>
+        <div className="bg-hero relative min-h-56 p-6 text-white sm:p-10">
+          <div className="bg-blueprint absolute inset-0" aria-hidden />
+          {hours.length > 0 ? (
+            <div className="relative">
+              <p className="mb-3 font-bold">{t.contact.hours}</p>
+              <ul className="space-y-1.5 text-sm">
+                {hours.map((h) => <li key={h!.day} className="flex justify-between gap-4 border-b border-white/10 pb-1.5"><span className="text-white/80">{dayLabels[h!.day]}</span><span dir="ltr" className="font-semibold">{h!.closed ? t.contact.closed : `${h!.open} – ${h!.close}`}</span></li>)}
+              </ul>
+            </div>
+          ) : (
+            <div className="relative flex h-full flex-col items-start justify-center gap-4">
+              <ArtIcon art="repair" className="h-16 w-16 rounded-2xl bg-white p-2" />
+              <p className="max-w-xs text-lg font-bold leading-snug">{pick(lang, business.name, business.name_ur)}</p>
+              {business.tagline && <p className="max-w-xs text-sm text-white/75">{pick(lang, business.tagline, business.tagline_ur)}</p>}
+            </div>
+          )}
+        </div>
       </div>
     </Container></Shell>
   );
@@ -441,16 +591,22 @@ function Cta({ c, lang, repair }: { c: C; lang: string; repair?: boolean }) {
   const sec = repair ? href(lang, "/track") : localHref(lang, s(c, "secondary_link"));
   const secLabel = repair ? t.nav.track : tr(c, "secondary_label", lang);
   return (
-    <Shell c={{ background: "primary", ...c }}><Container className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <h2 className="text-2xl font-extrabold sm:text-3xl">{title}</h2>
-        {tr(c, "subtitle", lang) && <p className="mt-2 max-w-2xl opacity-90">{tr(c, "subtitle", lang)}</p>}
-      </div>
-      <div className="flex flex-wrap gap-3">
-        {main && mainLabel && <Link href={main} className={buttonClass("accent", "lg")}>{mainLabel}</Link>}
-        {sec && secLabel && <Link href={sec} className={buttonClass("outline", "lg", "border-current bg-transparent text-current hover:bg-white/10")}>{secLabel}</Link>}
-      </div>
-    </Container></Shell>
+    <section className={cn("relative isolate overflow-hidden text-white", s(c, "background") === "accent" ? "bg-orange text-[var(--brand-on-orange)]" : "bg-hero")}>
+      <div className="bg-blueprint absolute inset-0 -z-10" aria-hidden />
+      <Container className="flex flex-col items-start gap-6 py-14 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-5">
+          {repair && <ArtIcon art="repair" className="hidden h-16 w-16 shrink-0 rounded-2xl bg-white p-2 shadow-xl sm:block" />}
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h2>
+            {tr(c, "subtitle", lang) && <p className="mt-2 max-w-2xl opacity-85">{tr(c, "subtitle", lang)}</p>}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {main && mainLabel && <Link href={main} className={buttonClass("accent", "lg", "px-7")}>{mainLabel}</Link>}
+          {sec && secLabel && <Link href={sec} className={buttonClass("outline", "lg", "border-white/30 bg-white/10 text-current hover:bg-white/20")}>{secLabel}</Link>}
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -460,14 +616,14 @@ async function BlogArticles({ c, lang }: { c: C; lang: string }) {
   if (!posts.length) return null;
   return (
     <Shell c={c}><Container>
-      <Heading c={{ title: s(c, "title") ?? getDictionary(lang).nav.blog, title_ur: s(c, "title_ur") }} lang={lang} />
-      <div className="grid gap-4 md:grid-cols-3">
+      <Heading c={{ title: s(c, "title") ?? getDictionary(lang).nav.blog, title_ur: s(c, "title_ur") }} lang={lang} action={<ViewAll lang={lang} path="/blog" />} />
+      <div className="grid gap-5 md:grid-cols-3">
         {posts.map((p) => (
-          <Link key={p.id} href={href(lang, `/blog/${p.slug}`)} className="group overflow-hidden rounded-card border border-border bg-surface shadow-card">
-            <div className="relative aspect-[16/9] bg-surface-muted"><MediaImage media={p.cover} sizes="(max-width:768px) 100vw, 33vw" /></div>
-            <div className="p-4">
-              <p className="text-xs text-muted">{formatDate(p.published_at)}</p>
-              <h3 className="mt-1 font-bold group-hover:text-navy">{pick(lang, p.title, p.title_ur)}</h3>
+          <Link key={p.id} href={href(lang, `/blog/${p.slug}`)} className="group overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-lift">
+            <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted"><MediaImage media={p.cover} artHint={p.slug} sizes="(max-width:768px) 100vw, 33vw" className="transition-transform duration-500 group-hover:scale-105" /></div>
+            <div className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">{p.kind === "buying_guide" ? "Guide" : "Article"} · {formatDate(p.published_at)}</p>
+              <h3 className="mt-1.5 text-lg font-extrabold leading-snug text-navy group-hover:underline">{pick(lang, p.title, p.title_ur)}</h3>
               {p.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{pick(lang, p.excerpt, p.excerpt_ur)}</p>}
             </div>
           </Link>
@@ -494,13 +650,15 @@ function Highlights({ c, lang }: { c: C; lang: string }) {
   return (
     <Shell c={c}><Container>
       <Heading c={c} lang={lang} />
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((x, i) => (
-          <li key={i} className="flex gap-3 rounded-card border border-border bg-surface p-5 text-foreground">
-            <svg viewBox="0 0 24 24" className="h-8 w-8 shrink-0 text-orange-strong" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d={icons[s(x, "icon") ?? "wrench"] ?? icons.wrench} />
-            </svg>
-            <div><p className="font-bold">{tr(x, "title", lang)}</p>{tr(x, "text", lang) && <p className="mt-1 text-sm text-muted">{tr(x, "text", lang)}</p>}</div>
+          <li key={i} className="group flex gap-4 rounded-[var(--radius-panel)] border border-border bg-surface p-5 text-foreground shadow-card transition-transform hover:-translate-y-0.5">
+            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-card bg-gradient-to-br from-orange to-orange-strong text-white shadow-[0_8px_18px_-8px_var(--brand-orange)]">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d={icons[s(x, "icon") ?? "wrench"] ?? icons.wrench} />
+              </svg>
+            </span>
+            <div><p className="font-extrabold text-navy">{tr(x, "title", lang)}</p>{tr(x, "text", lang) && <p className="mt-1 text-sm leading-relaxed text-muted">{tr(x, "text", lang)}</p>}</div>
           </li>
         ))}
       </ul>

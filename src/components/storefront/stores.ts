@@ -106,3 +106,9 @@ export function newClientToken(): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+const noopSubscribe = () => () => {};
+/** false during SSR and the first hydration pass, true afterwards (avoids flashing an "empty" state). */
+export function useHydrated() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}

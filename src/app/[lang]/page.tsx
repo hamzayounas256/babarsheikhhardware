@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { getHomePage, getSettings } from "@/lib/data/public";
+import type { Metadata } from "next";
+import { getHomePage, getServices, getSettings } from "@/lib/data/public";
+import { seoAlternates } from "@/lib/seo/alternates";
 import { getDictionary, href, pick } from "@/lib/i18n/config";
 import { RenderSections } from "@/components/cms/render";
 import { buttonClass, Container } from "@/components/ui";
@@ -9,10 +11,15 @@ import { localBusinessJsonLd } from "@/lib/seo/jsonld";
  * Homepage. Renders the owner's published homepage from the page builder. Until one is published it shows a
  * fallback composed ONLY from real data (sections hide themselves when their data is empty).
  */
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  return { alternates: seoAlternates(lang, "/") };
+}
+
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
-  const [page, settings] = await Promise.all([getHomePage(), getSettings()]);
-  const jsonLd = localBusinessJsonLd(settings);
+  const [page, settings, services] = await Promise.all([getHomePage(), getSettings(), getServices()]);
+  const jsonLd = localBusinessJsonLd(settings, services);
   const ld = jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null;
 
   if (page) return <>{ld}<RenderSections sections={page.sections} lang={lang} /></>;

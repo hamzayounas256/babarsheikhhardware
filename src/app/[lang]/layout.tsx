@@ -26,11 +26,21 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     title: { default: site.seo_title ?? name, template: `%s | ${name}` },
     description,
     applicationName: business.name,
-    robots: site.search_engine_visible ? { index: true, follow: true } : { index: false, follow: false },
+    robots: site.search_engine_visible
+      ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
+      : { index: false, follow: false },
+    keywords: lang === "ur"
+      ? ["ہارڈویئر لاہور", "گیس چولہا", "چولہے کی مرمت", "گیزر", "چولہے کے پرزے", "ٹاؤن شپ لاہور"]
+      : ["hardware store Lahore", "hardware shop Township Lahore", "gas stove repair Lahore", "chulha repair", "stove spare parts Lahore", "gas geyser", "Babar Sheikh Hardware"],
+    category: "shopping",
+    formatDetection: { telephone: true, address: true },
+    ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+      ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
     icons: favicon ? { icon: mediaUrl(favicon.storage_path)! } : undefined,
+    twitter: { card: "summary_large_image" },
     openGraph: {
-      type: "website", siteName: name, locale: lang === "ur" ? "ur_PK" : "en_PK",
-      images: ogImage ? [{ url: mediaUrl(ogImage.storage_path)! }] : undefined,
+      type: "website", siteName: name, locale: lang === "ur" ? "ur_PK" : "en_PK", alternateLocale: lang === "ur" ? "en_PK" : "ur_PK",
+      images: [ogImage ? { url: mediaUrl(ogImage.storage_path)! } : { url: "/api/og", width: 1200, height: 630, alt: name }],
     },
   };
 }

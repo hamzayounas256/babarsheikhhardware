@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDictionary } from "@/lib/i18n/config";
@@ -7,7 +8,7 @@ import { ListingSkeleton, PageHeader } from "@/components/storefront/page-header
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/products">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).catalog.allProducts, alternates: { canonical: lang === "ur" ? "/ur/products" : "/products" } };
+  return pageMeta(lang, "products", "/products");
 }
 
 export default async function ProductsPage({ params, searchParams }: PageProps<"/[lang]/products">) {

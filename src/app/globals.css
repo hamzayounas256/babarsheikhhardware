@@ -29,11 +29,12 @@
   --warning: #b45309;
 
   /* Shape & rhythm */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --container-max: 80rem;
   --section-space: 4rem;
 
-  --shadow-card: 0 1px 2px rgb(17 24 39 / 0.06), 0 4px 12px rgb(17 24 39 / 0.06);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 8px 24px -12px rgb(15 23 42 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.06), 0 18px 40px -16px rgb(15 23 42 / 0.28);
   --ring: #2563eb;
 
   --font-heading-choice: var(--font-manrope);
@@ -59,7 +60,9 @@
   --color-warning: var(--warning);
 
   --radius-card: var(--radius);
+  --radius-panel: calc(var(--radius) * 1.6);
   --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
 
   --font-sans: var(--font-body-choice), var(--font-urdu), system-ui, sans-serif;
   --font-heading: var(--font-heading-choice), var(--font-urdu), system-ui, sans-serif;
@@ -132,3 +135,49 @@ html[lang="ur"] body {
 .scroll-row { scrollbar-width: none; scroll-snap-type: x mandatory; }
 .scroll-row::-webkit-scrollbar { display: none; }
 .scroll-row > * { scroll-snap-align: start; }
+
+/* ---------------------------------------------------------------------------
+ * Decorative patterns (pure CSS, no requests)
+ * ------------------------------------------------------------------------- */
+.bg-dots {
+  background-image: radial-gradient(rgb(148 163 184 / 0.55) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+}
+.bg-blueprint {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+.bg-hero {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--brand-orange) 28%, transparent), transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, rgb(56 189 248 / 0.14), transparent 60%),
+    var(--brand-navy);
+}
+
+/* Section eyebrow: small caps label with an accent bar */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-orange-strong);
+}
+.eyebrow::before {
+  content: "";
+  width: 1.5rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--brand-orange);
+}
+html[lang="ur"] .eyebrow { letter-spacing: 0; }
+
+/* Gentle entrance animation (disabled automatically for reduced motion above) */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: rise 0.6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.animate-floaty { animation: floaty 6s ease-in-out infinite; }

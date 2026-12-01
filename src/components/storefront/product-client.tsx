@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils/cn";
 import { formatPKR } from "@/lib/utils/format";
+import { ArtTile } from "@/components/ui/art";
 import { mediaUrl, type MediaRef } from "@/lib/media";
 import { useBasket, useCompare } from "./stores";
 import { Button } from "@/components/ui";
@@ -44,8 +45,10 @@ type Labels = {
  * updates price, SKU, availability and images together, so a price never belongs to another variant.
  */
 export function ProductPurchase({
-  product, variants, axes, gallery, lang, labels, whatsappNumber, basketHref, pageUrl,
+  product, variants, axes, gallery, lang, labels, whatsappNumber, basketHref, pageUrl, artHint,
 }: {
+  /** category path + name: picks the illustration shown while the product has no photo */
+  artHint?: string;
   product: { id: string; slug: string; name: string; priceMode: string };
   variants: ClientVariant[]; axes: ClientAxis[]; gallery: MediaRef[]; lang: string; labels: Labels;
   whatsappNumber: string | null; basketHref: string; pageUrl: string;
@@ -92,16 +95,14 @@ export function ProductPurchase({
     <div className="grid gap-8 lg:grid-cols-2">
       {/* Gallery with zoom */}
       <div>
-        <div className="group relative aspect-square overflow-hidden rounded-card border border-border bg-surface">
+        <div className="group relative aspect-square overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card">
           {current ? (
             <a href={mediaUrl(current.storage_path)!} target="_blank" rel="noopener noreferrer" className="block h-full w-full cursor-zoom-in" aria-label="Open full-size image">
               <Image src={mediaUrl(current.storage_path)!} alt={current.alt_text ?? product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-contain transition-transform duration-300 group-hover:scale-110" />
             </a>
           ) : (
-            <div className="flex h-full items-center justify-center text-steel" role="img" aria-label="No photo yet">
-              <svg viewBox="0 0 48 48" className="h-16 w-16 opacity-50" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="6" y="10" width="36" height="28" rx="3" /><circle cx="17" cy="20" r="4" /><path d="M6 34l11-10 9 8 6-5 10 9" /></svg>
-            </div>
+            <ArtTile hint={artHint ?? product.name} label={product.name} />
           )}
         </div>
         {images.length > 1 && (
@@ -119,7 +120,7 @@ export function ProductPurchase({
       </div>
 
       {/* Options + actions */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 self-start rounded-[var(--radius-panel)] border border-border bg-surface p-5 shadow-card sm:p-7 lg:sticky lg:top-36">
         <div>
           {unitPrice !== null ? (
             <p className="flex flex-wrap items-baseline gap-3" aria-live="polite">
@@ -128,12 +129,12 @@ export function ProductPurchase({
               {match?.unit && <span className="text-sm text-muted">/ {lang === "ur" && match.unit.name_ur ? match.unit.name_ur : match.unit.name}</span>}
             </p>
           ) : (
-            <p className="text-xl font-bold text-steel" aria-live="polite">{labels.priceOnRequest}</p>
+            <p className="text-2xl font-extrabold text-navy" aria-live="polite">{labels.priceOnRequest}</p>
           )}
           {match && (
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
               <span>{labels.sku}: <span className="font-mono text-foreground">{match.sku}</span></span>
-              <span className={cn("font-semibold", match.availability === "in_stock" ? "text-success" : match.availability === "out_of_stock" ? "text-danger" : "text-warning")}>
+              <span className={cn("font-semibold", match.availability === "in_stock" ? "text-success" : match.availability === "out_of_stock" ? "text-danger" : match.availability === "made_to_order" ? "text-sky-700" : "text-warning")}>
                 {labels.availability[match.availability]}
               </span>
             </p>
@@ -199,7 +200,7 @@ export function ProductPurchase({
         <div className="flex flex-wrap gap-3">
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-card bg-[#1f8f4e] px-4 font-semibold text-white hover:opacity-90">
+              className="inline-flex h-11 items-center gap-2 rounded-card bg-[#1f8f4e] px-4 font-bold text-white hover:opacity-90">
               {labels.whatsapp}
             </a>
           )}

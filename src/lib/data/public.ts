@@ -219,11 +219,46 @@ export type FilterAttribute = {
   options: { id: string; value: string; label: string | null; label_ur: string | null; color_hex: string | null }[];
 };
 
+/**
+ * Option ids actually used by PUBLISHED products (variant or product level), optionally within a category
+ * subtree. Lets filters offer only choices that can return results. RLS limits this to published data.
+ */
+async function usedOptionIds(categoryId?: string | null): Promise<Set<string>> {
+  const sb = createPublicClient();
+  let productIds: string[] | null = null;
+  if (categoryId) {
+    const flat = await getCategories();
+    const root = flat.find((c) => c.id === categoryId);
+    if (!root) return new Set();
+    const subtree = flat.filter((c) => c.path === root.path || c.path.startsWith(`${root.path}/`)).map((c) => c.id);
+    const { data } = await sb.from("product_categories").select("product_id").in("category_id", subtree).limit(20000);
+    productIds = [...new Set((data ?? []).map((r) => r.product_id))];
+    if (!productIds.length) return new Set();
+  }
+  const ids = new Set<string>();
+  const chunks = productIds ? Array.from({ length: Math.ceil(productIds.length / 150) }, (_, i) => productIds!.slice(i * 150, i * 150 + 150)) : [null];
+  for (const chunk of chunks) {
+    let q = sb.from("products").select("product_attribute_values(option_id), product_variants(is_active, archived_at, variant_attribute_values(option_id))").limit(20000);
+    if (chunk) q = q.in("id", chunk);
+    const { data, error } = await q;
+    if (error) fail("used options", error);
+    for (const p of (data ?? []) as unknown as {
+      product_attribute_values: { option_id: string | null }[];
+      product_variants: { is_active: boolean; archived_at: string | null; variant_attribute_values: { option_id: string | null }[] }[];
+    }[]) {
+      p.product_attribute_values?.forEach((v) => v.option_id && ids.add(v.option_id));
+      p.product_variants?.filter((v) => v.is_active && !v.archived_at)
+        .forEach((v) => v.variant_attribute_values?.forEach((a) => a.option_id && ids.add(a.option_id)));
+    }
+  }
+  return ids;
+}
+
 /** Filterable, option-based attributes (optionally limited to a category incl. inherited ones). */
 export async function getFilterAttributes(categoryId?: string | null): Promise<FilterAttribute[]> {
   "use cache";
   cacheLife("max");
-  cacheTag(TAG.attributes, TAG.categories);
+  cacheTag(TAG.attributes, TAG.categories, TAG.products);
   const sb = createPublicClient();
   let attrIds: string[] | null = null;
   if (categoryId) {
@@ -240,14 +275,14 @@ export async function getFilterAttributes(categoryId?: string | null): Promise<F
     if (!attrIds.length) return [];
     q = q.in("id", attrIds);
   }
-  const { data, error } = await q;
+  const [{ data, error }, used] = await Promise.all([q, usedOptionIds(categoryId)]);
   if (error) fail("attributes", error);
   return (data ?? [])
     .map((a) => ({
       id: a.id, key: a.key, name: a.name, name_ur: a.name_ur,
-      options: [...(a.attribute_options ?? [])].sort((x, y) => x.sort_order - y.sort_order),
+      options: [...(a.attribute_options ?? [])].filter((o) => used.has(o.id)).sort((x, y) => x.sort_order - y.sort_order),
     }))
-    .filter((a) => a.options.length > 0);
+    .filter((a) => a.options.length > 1); // a single choice can't narrow anything down
 }
 
 // ---------------------------------------------------------------------------
@@ -259,19 +294,25 @@ export type ProductCard = {
   image: MediaRef | null;
   minPrice: number | null; maxPrice: number | null; compareAt: number | null;
   availability: string; variantCount: number; isFeatured: boolean; isNew: boolean;
+  /** primary category path — picks an illustration when there is no photo */
+  categoryPath: string | null;
 };
 
 const CARD_SELECT =
   "id, slug, name, name_ur, product_type, price_mode, is_featured, is_new_arrival, " +
   "brand:brands(name, name_ur, slug), " +
   "product_media(sort_order, is_primary, role, media(" + MEDIA_COLUMNS + ")), " +
-  "product_variants(retail_price, discount_price, availability)";
+  "product_variants(retail_price, discount_price, availability, is_active, archived_at), " +
+  "product_categories(is_primary, category:categories(path))";
 
 const availabilityRank: Record<string, number> = { in_stock: 0, low_stock: 1, made_to_order: 2, out_of_stock: 3, discontinued: 4 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function toCard(p: any): ProductCard {
-  const variants: { retail_price: string | null; discount_price: string | null; availability: string }[] = p.product_variants ?? [];
+  const variants: { retail_price: string | null; discount_price: string | null; availability: string }[] =
+    (p.product_variants ?? []).filter((v: { is_active?: boolean; archived_at?: string | null }) => v.is_active !== false && !v.archived_at);
+  const cats: { is_primary: boolean; category: { path: string } | null }[] = p.product_categories ?? [];
+  const primary = cats.find((c) => c.is_primary && c.category) ?? cats.find((c) => c.category);
   const prices = variants.map((v) => (v.discount_price ?? v.retail_price)).filter((x) => x !== null).map(Number);
   const retail = variants.map((v) => v.retail_price).filter((x) => x !== null).map(Number);
   const gallery = (p.product_media ?? [])
@@ -290,6 +331,7 @@ function toCard(p: any): ProductCard {
     availability: best ?? "out_of_stock",
     variantCount: variants.length,
     isFeatured: p.is_featured, isNew: p.is_new_arrival,
+    categoryPath: primary?.category?.path ?? null,
   };
 }
 

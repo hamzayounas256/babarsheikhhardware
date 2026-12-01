@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getGalleries } from "@/lib/data/public";
 import { getDictionary, pick } from "@/lib/i18n/config";
@@ -6,7 +7,7 @@ import { PageHeader } from "@/components/storefront/page-header";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/gallery">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).nav.gallery };
+  return pageMeta(lang, "gallery", "/gallery");
 }
 
 export default async function GalleryPage({ params }: PageProps<"/[lang]/gallery">) {

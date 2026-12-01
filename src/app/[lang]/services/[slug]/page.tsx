@@ -1,6 +1,8 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFaqs, getService, getStaticSlugs } from "@/lib/data/public";
+import { getFaqs, getService, getSettings, getStaticSlugs } from "@/lib/data/public";
+import { serviceJsonLd } from "@/lib/seo/jsonld";
 import { notFoundOrRedirect } from "@/lib/data/redirect";
 import { getDictionary, href, pick } from "@/lib/i18n/config";
 import { sanitizeHtml, stripHtml } from "@/lib/security/sanitize";
@@ -13,19 +15,21 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/services/[
   const { lang, slug } = await params;
   const s = await getService(slug);
   if (!s) return {};
-  return { title: pick(lang, s.name, s.name_ur), description: stripHtml(pick(lang, s.summary, s.summary_ur), 160) || undefined, alternates: { canonical: `/services/${s.slug}` } };
+  return { title: lang === "ur" ? `${pick(lang, s.name, s.name_ur)} — ٹاؤن شپ لاہور` : `${s.name} in Township, Lahore`, description: stripHtml(pick(lang, s.summary, s.summary_ur), 160) || undefined, alternates: seoAlternates(lang, `/services/${s.slug}`) };
 }
 
 async function Service({ lang, slug }: { lang: string; slug: string }) {
   const s = await getService(slug);
   if (!s) return notFoundOrRedirect(lang, `/services/${slug}`);
   const t = getDictionary(lang);
-  const faqs = await getFaqs("service", s.id);
+  const [faqs, { business }] = await Promise.all([getFaqs("service", s.id), getSettings()]);
+  const ld = serviceJsonLd({ name: s.name, slug: s.slug, summary: s.summary, category: (Array.isArray(s.category) ? s.category[0] : s.category) as { name: string } | null }, business);
   const steps = (Array.isArray(s.process_steps) ? s.process_steps : []) as { title?: string; text?: string }[];
   const price = s.pricing_mode === "fixed" && s.price_from ? formatPKR(s.price_from)
     : s.pricing_mode === "from" && s.price_from ? `${t.product.from} ${formatPKR(s.price_from)}` : null;
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <PageHeader lang={lang} title={pick(lang, s.name, s.name_ur)} intro={pick(lang, s.summary, s.summary_ur)}
         crumbs={[{ label: t.nav.home, path: "/" }, { label: t.nav.repairs, path: "/services" }, { label: pick(lang, s.name, s.name_ur) }]}>
         <Link href={`${href(lang, "/repair")}?service=${s.id}`} className={buttonClass("accent", "md", "mt-4")}>{t.repair.title}</Link>

@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getServices } from "@/lib/data/public";
@@ -8,7 +9,7 @@ import { RepairRequestForm } from "@/components/forms/public-forms";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/repair">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).repair.title };
+  return pageMeta(lang, "repair", "/repair");
 }
 
 export default async function RepairPage({ params, searchParams }: PageProps<"/[lang]/repair">) {

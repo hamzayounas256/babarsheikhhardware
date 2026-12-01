@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils/cn";
 import { Badge, EmptyState, MediaImage } from "@/components/ui";
 import { CompareToggle } from "./product-client";
 
-const availabilityTone: Record<string, "success" | "warning" | "danger" | "info" | "neutral"> = {
-  in_stock: "success", low_stock: "warning", out_of_stock: "danger", made_to_order: "info", discontinued: "neutral",
+const availabilityDot: Record<string, string> = {
+  in_stock: "bg-success", low_stock: "bg-warning", out_of_stock: "bg-danger", made_to_order: "bg-sky-600", discontinued: "bg-steel",
 };
 
 export function PriceTag({ card, lang, className }: { card: Pick<Card, "minPrice" | "maxPrice" | "compareAt" | "price_mode">; lang: string; className?: string }) {
   const t = getDictionary(lang).product;
   if (card.price_mode !== "fixed" || card.minPrice === null) {
-    return <span className={cn("font-semibold text-steel", className)}>{t.priceOnRequest}</span>;
+    return <span className={cn("text-sm font-bold text-navy", className)}>{t.priceOnRequest}</span>;
   }
   const range = card.maxPrice !== null && card.maxPrice !== card.minPrice;
   return (
@@ -31,27 +31,40 @@ export function ProductCard({ card, lang, view = "grid", priority }: { card: Car
   const dict = getDictionary(lang);
   const name = pick(lang, card.name, card.name_ur);
   const url = href(lang, `/products/${card.slug}`);
+  const grid = view === "grid";
   return (
-    <article className={cn("group relative flex overflow-hidden rounded-card border border-border bg-surface shadow-card transition-shadow hover:shadow-lg",
-      view === "grid" ? "flex-col" : "flex-row")}>
-      <Link href={url} className={cn("relative block shrink-0 overflow-hidden bg-surface-muted", view === "grid" ? "aspect-product w-full" : "w-32 sm:w-44")} tabIndex={-1} aria-hidden>
-        <MediaImage media={card.image} alt="" sizes={view === "grid" ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" : "176px"}
-          priority={priority} className="transition-transform duration-300 group-hover:scale-[1.03]" />
-        <span className="absolute start-2 top-2 flex flex-col gap-1">
-          {card.isNew && <Badge tone="accent">{dict.catalog.newArrivals}</Badge>}
+    <article className={cn(
+      "group relative flex overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card transition-[box-shadow,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-navy/25 hover:shadow-lift",
+      grid ? "flex-col" : "flex-row")}>
+      <Link href={url} className={cn("relative block shrink-0 overflow-hidden bg-surface-muted", grid ? "aspect-product w-full" : "w-32 sm:w-44")} tabIndex={-1} aria-hidden>
+        <MediaImage media={card.image} alt="" artHint={`${card.categoryPath ?? ""}/${card.name}`}
+          sizes={grid ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" : "176px"}
+          priority={priority} className="transition-transform duration-500 group-hover:scale-[1.04]" />
+        <span className="absolute start-2 top-2 flex flex-wrap gap-1">
+          {card.isNew && <Badge tone="accent" className="border-transparent bg-orange text-[var(--brand-on-orange)] shadow-sm">{dict.catalog.newArrivals}</Badge>}
+          {card.product_type === "spare_part" && <Badge className="border-transparent bg-navy/90 text-[var(--brand-on-navy)]">{dict.catalog.sparePart}</Badge>}
         </span>
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 sm:p-4">
-        {card.brand && <p className="text-xs font-semibold uppercase tracking-wide text-muted">{pick(lang, card.brand.name, card.brand.name_ur)}</p>}
-        <h3 className="line-clamp-2 text-[0.95rem] font-bold leading-snug text-foreground">
-          <Link href={url} className="after:absolute after:inset-0 hover:text-navy">{name}</Link>
+        {card.brand && <p className="text-[0.7rem] font-bold uppercase tracking-wider text-muted">{pick(lang, card.brand.name, card.brand.name_ur)}</p>}
+        <h3 className="line-clamp-2 min-h-[2.6em] text-[0.95rem] font-bold leading-snug text-foreground">
+          <Link href={url} className="after:absolute after:inset-0 group-hover:text-navy">{name}</Link>
         </h3>
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-1">
+        {card.variantCount > 1 && (
+          <p className="text-xs font-semibold text-muted">{card.variantCount} {dict.catalog.options}</p>
+        )}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border/70 pt-2.5">
           <PriceTag card={card} lang={lang} />
-          <Badge tone={availabilityTone[card.availability] ?? "neutral"}>{dict.availability[card.availability] ?? card.availability}</Badge>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+            <span className={cn("h-2 w-2 rounded-full", availabilityDot[card.availability] ?? "bg-steel")} aria-hidden />
+            {dict.availability[card.availability] ?? card.availability}
+          </span>
         </div>
-        <div className="relative z-10 pt-1">
+        <div className="relative z-10 -mb-1 flex items-center justify-between gap-2">
           <CompareToggle id={card.id} labels={{ add: dict.product.compare, added: dict.product.compared }} />
+          <span className="text-xs font-bold text-orange-strong opacity-0 transition-opacity group-hover:opacity-100 max-sm:hidden" aria-hidden>
+            {dict.catalog.viewDetails} <span className="inline-block rtl:rotate-180">→</span>
+          </span>
         </div>
       </div>
     </article>

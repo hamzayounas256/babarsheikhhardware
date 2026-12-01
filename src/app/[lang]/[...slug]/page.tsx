@@ -1,3 +1,4 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getForm, getPage, getStaticSlugs } from "@/lib/data/public";
 import { notFoundOrRedirect } from "@/lib/data/redirect";
@@ -10,14 +11,14 @@ import { CustomForm } from "@/components/forms/public-forms";
 const toSlug = (parts: string[]) => parts.map((p) => decodeURIComponent(p)).join("/").toLowerCase();
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/[...slug]">): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, lang } = await params;
   const page = await getPage(toSlug(slug));
   if (!page) return {};
   return {
     title: page.seo?.title ?? page.title,
     description: page.seo?.description,
     robots: page.seo?.noindex ? { index: false } : undefined,
-    alternates: { canonical: `/${page.slug}` },
+    alternates: seoAlternates(lang, `/${page.slug}`),
   };
 }
 

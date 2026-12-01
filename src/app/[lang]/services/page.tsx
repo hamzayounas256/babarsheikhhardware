@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getServices } from "@/lib/data/public";
@@ -8,7 +9,7 @@ import { ServiceCards } from "@/components/cms/render";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/services">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).nav.repairs };
+  return pageMeta(lang, "services", "/services");
 }
 
 export default async function ServicesPage({ params }: PageProps<"/[lang]/services">) {

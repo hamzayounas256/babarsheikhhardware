@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getBrands } from "@/lib/data/public";
@@ -7,7 +8,7 @@ import { PageHeader } from "@/components/storefront/page-header";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/brands">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).nav.brands };
+  return pageMeta(lang, "brands", "/brands");
 }
 
 export default async function BrandsPage({ params }: PageProps<"/[lang]/brands">) {

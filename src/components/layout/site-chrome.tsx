@@ -35,6 +35,17 @@ async function mainNav(lang: string): Promise<MenuNode[]> {
   ];
 }
 
+/** Monogram shown until the owner uploads a logo in Admin → Settings. */
+export function LogoMark({ name, className }: { name: string; className?: string }) {
+  const initials = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "BS";
+  return (
+    <span aria-hidden className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-navy font-heading text-[1.05rem] font-extrabold tracking-tight text-white shadow-md ${className ?? ""}`}>
+      <span className="relative z-10">{initials}</span>
+      <span className="absolute inset-x-2 bottom-1.5 h-[3px] rounded-full bg-orange" />
+    </span>
+  );
+}
+
 export async function SiteHeader({ lang }: { lang: string }) {
   const [{ business, site, logo }, nav] = await Promise.all([getSettings(), mainNav(lang)]);
   const t = getDictionary(lang);
@@ -43,61 +54,84 @@ export async function SiteHeader({ lang }: { lang: string }) {
   const wa = whatsappUrl(business.whatsapp, site.whatsapp_default_message);
   const announcement = site.announcement_enabled ? pick(lang, site.announcement_text, site.announcement_text_ur) : "";
   const logoSrc = mediaUrl(logo?.storage_path);
+  const iconCls = "h-4 w-4 shrink-0";
 
   return (
-    <header className="relative z-40">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-card focus:bg-surface focus:p-3 focus:font-semibold">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-[70] focus:rounded-card focus:bg-surface focus:p-3 focus:font-semibold">
         {t.nav.skip}
       </a>
       {announcement && (
         <div className="bg-orange px-4 py-2 text-center text-sm font-semibold text-[var(--brand-on-orange)]">
           {site.announcement_link && isSafeLink(site.announcement_link)
-            ? <Link href={site.announcement_link} className="underline underline-offset-2">{announcement}</Link>
+            ? <Link href={site.announcement_link.startsWith("/") ? href(lang, site.announcement_link) : site.announcement_link} className="underline-offset-2 hover:underline">{announcement} <span aria-hidden className="inline-block rtl:rotate-180">→</span></Link>
             : announcement}
         </div>
       )}
-      <div className="bg-charcoal text-sm text-white">
-        <Container className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
-          <div className="flex flex-wrap items-center gap-x-4 text-white/85">
-            {business.address && <span className="hidden md:inline">{pick(lang, business.address, business.address_ur)}</span>}
-            {phone && <a href={phone} className="font-semibold hover:text-white" dir="ltr">{business.phone}</a>}
-            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold hover:text-white">WhatsApp</a>}
-          </div>
-          <LanguageSwitch lang={lang} label={t.nav.language} />
-        </Container>
-      </div>
-      <div className="border-b border-border bg-surface text-foreground">
-        <Container className="flex items-center gap-3 py-3">
-          <MobileNav items={nav} lang={lang} dict={t} />
-          <Link href={href(lang, "/")} className="flex shrink-0 items-center gap-2" aria-label={name}>
-            {logoSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoSrc} alt={name} style={{ height: business.logo_height }} className="w-auto" />
-            ) : (
-              <span className="flex flex-col leading-tight">
-                <span className="font-heading text-lg font-extrabold text-navy sm:text-xl">{name}</span>
-                {business.tagline && <span className="hidden text-xs text-muted sm:block">{pick(lang, business.tagline, business.tagline_ur)}</span>}
+      <div className="bg-charcoal text-[0.8rem] text-white/80">
+        <Container className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5">
+            {business.address && (
+              <span className="hidden items-center gap-1.5 md:inline-flex">
+                <svg viewBox="0 0 24 24" className={iconCls} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                <span className="truncate">{pick(lang, business.address, business.address_ur)}</span>
               </span>
             )}
-          </Link>
-          <div className="mx-2 hidden flex-1 md:block">
-            <SearchBox lang={lang} dict={t} action={href(lang, "/search")} />
+            {phone && (
+              <a href={phone} className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-orange" dir="ltr">
+                <svg viewBox="0 0 24 24" className={iconCls} fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>
+                {business.phone}
+              </a>
+            )}
+            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-orange">WhatsApp</a>}
           </div>
-          <div className="ms-auto flex items-center gap-1">
-            <CompareLink href={href(lang, "/compare")} label={t.nav.compare} />
-            <BasketLink href={href(lang, "/basket")} label={t.nav.basket} />
+          <div className="flex items-center gap-1">
+            <Link href={href(lang, "/track")} className="hidden rounded-card px-2.5 py-1.5 font-semibold hover:bg-white/10 hover:text-white sm:inline-block">{t.nav.track}</Link>
+            <LanguageSwitch lang={lang} label={t.nav.language} />
           </div>
-        </Container>
-        <Container className="pb-3 md:hidden">
-          <SearchBox lang={lang} dict={t} action={href(lang, "/search")} />
         </Container>
       </div>
-      <nav aria-label="Main" className="hidden bg-navy text-[var(--brand-on-navy)] lg:block">
-        <Container>
-          <DesktopNav items={nav} lang={lang} />
-        </Container>
-      </nav>
-    </header>
+      <header className="sticky top-0 z-40 shadow-[0_1px_0_var(--border),0_6px_20px_-14px_rgb(15_23_42/0.35)]">
+        <div className="bg-surface/95 text-foreground backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+          <Container className="flex items-center gap-3 py-2.5 sm:py-3">
+            <MobileNav items={nav} lang={lang} dict={t} />
+            <Link href={href(lang, "/")} className="flex min-w-0 items-center gap-2.5" aria-label={name}>
+              {logoSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoSrc} alt={name} style={{ height: business.logo_height }} className="w-auto" />
+              ) : (
+                <>
+                  <LogoMark name={business.name} />
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate font-heading text-[1.05rem] font-extrabold tracking-tight text-navy sm:text-xl">{name}</span>
+                    {business.tagline && <span className="hidden truncate text-xs text-muted xl:block">{pick(lang, business.tagline, business.tagline_ur)}</span>}
+                  </span>
+                </>
+              )}
+            </Link>
+            <div className="mx-3 hidden flex-1 md:block">
+              <SearchBox lang={lang} dict={t} action={href(lang, "/search")} />
+            </div>
+            <div className="ms-auto flex items-center gap-1 md:ms-0">
+              <Link href={href(lang, "/repair")} className="hidden h-11 items-center gap-2 rounded-card bg-orange px-4 text-sm font-bold text-[var(--brand-on-orange)] shadow-[0_8px_20px_-10px_var(--brand-orange)] hover:brightness-105 lg:inline-flex">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.8-.6-.6-2.8z" /></svg>
+                {t.common.requestRepair}
+              </Link>
+              <CompareLink href={href(lang, "/compare")} label={t.nav.compare} />
+              <BasketLink href={href(lang, "/basket")} label={t.nav.basket} />
+            </div>
+          </Container>
+          <Container className="pb-2.5 md:hidden">
+            <SearchBox lang={lang} dict={t} action={href(lang, "/search")} />
+          </Container>
+        </div>
+        <nav aria-label="Main" className="hidden bg-navy text-[var(--brand-on-navy)] lg:block">
+          <Container>
+            <DesktopNav items={nav} lang={lang} />
+          </Container>
+        </nav>
+      </header>
+    </>
   );
 }
 
@@ -121,43 +155,48 @@ export async function SiteFooter({ lang }: { lang: string }) {
   const socials = Object.entries(business.social).filter(([, v]) => v) as [string, string][];
   const phone = telHref(business.phone);
 
+  const linkCls = "text-white/70 transition-colors hover:text-white";
   return (
-    <footer className="mt-auto bg-charcoal text-white/85">
-      <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <p className="font-heading text-xl font-extrabold text-white">{name}</p>
-          {about && <p className="mt-3 text-sm leading-relaxed">{about}</p>}
+    <footer className="mt-auto bg-charcoal text-white/80">
+      <div className="h-1 bg-gradient-to-r from-orange via-orange/60 to-transparent" aria-hidden />
+      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr]">
+        <div className="sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center gap-3">
+            <LogoMark name={business.name} />
+            <p className="font-heading text-xl font-extrabold text-white">{name}</p>
+          </div>
+          {about && <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">{about}</p>}
           {socials.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-3 text-sm" aria-label={t.common.followUs}>
+            <ul className="mt-5 flex flex-wrap gap-2 text-sm" aria-label={t.common.followUs}>
               {socials.map(([k, v]) => (
-                <li key={k}><a href={v} target="_blank" rel="noopener noreferrer" className="capitalize underline-offset-2 hover:text-white hover:underline">{k}</a></li>
+                <li key={k}><a href={v} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full border border-white/15 px-3 py-1 capitalize hover:border-orange hover:text-white">{k}</a></li>
               ))}
             </ul>
           )}
         </div>
         {columns.length ? columns.map((c, i) => (
           <div key={i}>
-            {c.title && <p className="mb-3 font-bold text-white">{c.title}</p>}
-            <ul className="space-y-2 text-sm">
+            {c.title && <p className="mb-4 text-sm font-extrabold uppercase tracking-wider text-white">{c.title}</p>}
+            <ul className="space-y-2.5 text-sm">
               {c.items.map((n) => (
-                <li key={n.id}><Link href={n.href} className="hover:text-white hover:underline">{pick(lang, n.label, n.label_ur)}</Link></li>
+                <li key={n.id}><Link href={n.href} className={linkCls}>{pick(lang, n.label, n.label_ur)}</Link></li>
               ))}
             </ul>
           </div>
         )) : (
           <>
             <div>
-              <p className="mb-3 font-bold text-white">{t.common.quickLinks}</p>
-              <ul className="space-y-2 text-sm">
-                {fallbackLinks.map((l) => <li key={l.path}><Link href={href(lang, l.path)} className="hover:text-white hover:underline">{l.label}</Link></li>)}
+              <p className="mb-4 text-sm font-extrabold uppercase tracking-wider text-white">{t.common.quickLinks}</p>
+              <ul className="space-y-2.5 text-sm">
+                {fallbackLinks.map((l) => <li key={l.path}><Link href={href(lang, l.path)} className={linkCls}>{l.label}</Link></li>)}
               </ul>
             </div>
             {tree.length > 0 && (
               <div>
-                <p className="mb-3 font-bold text-white">{t.nav.categories}</p>
-                <ul className="space-y-2 text-sm">
+                <p className="mb-4 text-sm font-extrabold uppercase tracking-wider text-white">{t.nav.categories}</p>
+                <ul className="space-y-2.5 text-sm">
                   {tree.slice(0, 8).map((c) => (
-                    <li key={c.id}><Link href={href(lang, `/categories/${c.path}`)} className="hover:text-white hover:underline">{pick(lang, c.name, c.name_ur)}</Link></li>
+                    <li key={c.id}><Link href={href(lang, `/categories/${c.path}`)} className={linkCls}>{pick(lang, c.name, c.name_ur)}</Link></li>
                   ))}
                 </ul>
               </div>
@@ -165,15 +204,16 @@ export async function SiteFooter({ lang }: { lang: string }) {
           </>
         )}
         <div>
-          <p className="mb-3 font-bold text-white">{t.nav.contact}</p>
-          <ul className="space-y-2 text-sm">
-            {business.address && <li>{pick(lang, business.address, business.address_ur)}</li>}
-            {phone && <li><a href={phone} dir="ltr" className="hover:text-white">{business.phone}</a></li>}
-            {business.email && <li><a href={`mailto:${business.email}`} className="hover:text-white">{business.email}</a></li>}
+          <p className="mb-4 text-sm font-extrabold uppercase tracking-wider text-white">{t.nav.contact}</p>
+          <ul className="space-y-3 text-sm">
+            {business.address && <li className="leading-relaxed text-white/70">{pick(lang, business.address, business.address_ur)}</li>}
+            {phone && <li><a href={phone} dir="ltr" className="font-semibold text-white hover:text-orange">{business.phone}</a></li>}
+            {business.email && <li><a href={`mailto:${business.email}`} className={linkCls}>{business.email}</a></li>}
+            <li><Link href={href(lang, "/repair")} className="inline-flex items-center gap-1 font-bold text-orange hover:underline">{t.common.requestRepair} <span aria-hidden className="rtl:rotate-180">→</span></Link></li>
           </ul>
           {hours.length > 0 && (
             <>
-              <p className="mb-2 mt-4 font-bold text-white">{t.contact.hours}</p>
+              <p className="mb-2 mt-6 text-sm font-extrabold uppercase tracking-wider text-white">{t.contact.hours}</p>
               <ul className="space-y-1 text-sm">
                 {days.map((d) => hours.find((h) => h.day === d)).filter(Boolean).map((h) => (
                   <li key={h!.day} className="flex justify-between gap-4">
@@ -187,10 +227,10 @@ export async function SiteFooter({ lang }: { lang: string }) {
         </div>
       </Container>
       <div className="border-t border-white/10">
-        <Container className="flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-white/70">
+        <Container className="flex flex-wrap items-center justify-between gap-3 py-5 text-xs text-white/60">
           <span>{site.footer_copyright ?? `© ${name}. ${t.common.allRights}`}</span>
           {legal.length > 0 && (
-            <ul className="flex flex-wrap gap-4">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
               {legal.map((p) => <li key={p.slug}><Link href={href(lang, `/${p.slug}`)} className="hover:text-white">{p.title}</Link></li>)}
             </ul>
           )}

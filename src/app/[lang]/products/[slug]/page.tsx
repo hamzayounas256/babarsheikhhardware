@@ -1,6 +1,7 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getProduct, getProductCards, getSettings, getStaticSlugs } from "@/lib/data/public";
+import { getCategories, getProduct, getProductCards, getSettings, getStaticSlugs } from "@/lib/data/public";
 import { notFoundOrRedirect } from "@/lib/data/redirect";
 import { getDictionary, href, pick } from "@/lib/i18n/config";
 import { mediaUrl } from "@/lib/media";
@@ -21,13 +22,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/products/[
   return {
     title: name,
     description: description || undefined,
-    alternates: { canonical: `/products/${p.slug}`, languages: { en: `/products/${p.slug}`, ur: `/ur/products/${p.slug}` } },
+    alternates: seoAlternates(lang, `/products/${p.slug}`),
     openGraph: { title: name, description: description || undefined, images: image ? [{ url: image }] : undefined, type: "website" },
   };
 }
 
 async function Product({ lang, slug }: { lang: string; slug: string }) {
-  const [p, { business }] = await Promise.all([getProduct(slug), getSettings()]);
+  const [p, { business }, allCats] = await Promise.all([getProduct(slug), getSettings(), getCategories()]);
   if (!p) return notFoundOrRedirect(lang, `/products/${slug}`);
   const t = getDictionary(lang);
   const name = pick(lang, p.name, p.name_ur);
@@ -39,7 +40,7 @@ async function Product({ lang, slug }: { lang: string; slug: string }) {
     { label: t.nav.home, path: "/" }, { label: t.catalog.allProducts, path: "/products" },
     ...(p.primaryCategory ? p.primaryCategory.path.split("/").map((_, i, parts) => {
       const path = parts.slice(0, i + 1).join("/");
-      const cat = p.categories.find((c: { path: string }) => c.path === path);
+      const cat = allCats.find((c) => c.path === path) ?? p.categories.find((c: { path: string }) => c.path === path);
       return { label: cat ? pick(lang, cat.name, cat.name_ur) : parts[i], path: `/categories/${path}` };
     }) : []),
     { label: name },
@@ -52,7 +53,7 @@ async function Product({ lang, slug }: { lang: string; slug: string }) {
         <Breadcrumbs items={crumbs} lang={lang} />
         <div className="mb-6">
           {p.brand && <Link href={href(lang, `/brands/${p.brand.slug}`)} className="text-sm font-bold uppercase tracking-wide text-orange-strong hover:underline">{pick(lang, p.brand.name, p.brand.name_ur)}</Link>}
-          <h1 className="mt-1 text-3xl font-extrabold text-navy sm:text-4xl">{name}</h1>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-navy sm:text-[2.6rem] sm:leading-tight">{name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
             {p.model && <span>{t.product.model}: <span className="font-mono text-foreground">{p.model}</span></span>}
             {p.partNumber && <span>{t.product.partNumber}: <span className="font-mono text-foreground">{p.partNumber}</span></span>}
@@ -63,7 +64,7 @@ async function Product({ lang, slug }: { lang: string; slug: string }) {
 
         <ProductPurchase
           product={{ id: p.id, slug: p.slug, name, priceMode: p.priceMode }}
-          variants={p.variants} axes={p.axes} gallery={p.gallery} lang={lang}
+          variants={p.variants} axes={p.axes} gallery={p.gallery} lang={lang} artHint={`${p.primaryCategory?.path ?? ""}/${p.name}`}
           whatsappNumber={toWhatsAppNumber(business.whatsapp)} basketHref={href(lang, "/basket")} pageUrl={pageUrl}
           labels={{
             addToBasket: t.product.addToBasket, added: t.product.added, quantity: t.product.quantity, decrease: t.product.decrease,

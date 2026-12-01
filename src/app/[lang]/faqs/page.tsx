@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getFaqs } from "@/lib/data/public";
 import { getDictionary } from "@/lib/i18n/config";
@@ -7,7 +8,7 @@ import { FaqList } from "@/components/cms/render";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/faqs">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).nav.faqs };
+  return pageMeta(lang, "faqs", "/faqs");
 }
 
 export default async function FaqsPage({ params }: PageProps<"/[lang]/faqs">) {

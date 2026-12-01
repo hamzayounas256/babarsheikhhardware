@@ -1,3 +1,4 @@
+import { seoAlternates } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getBrand, getStaticSlugs } from "@/lib/data/public";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/brands/[sl
   const { lang, slug } = await params;
   const b = await getBrand(slug);
   if (!b) return {};
-  return { title: pick(lang, b.name, b.name_ur), description: stripHtml(pick(lang, b.description, b.description_ur), 160) || undefined, alternates: { canonical: `/brands/${b.slug}` } };
+  return { title: pick(lang, b.name, b.name_ur), description: stripHtml(pick(lang, b.description, b.description_ur), 160) || undefined, alternates: seoAlternates(lang, `/brands/${b.slug}`) };
 }
 
 export async function generateStaticParams() {

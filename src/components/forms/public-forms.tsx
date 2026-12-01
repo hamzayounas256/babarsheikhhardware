@@ -9,7 +9,7 @@ import {
   submitContact, submitCustomForm, submitEnquiryBasket, submitRepairRequest, submitSparePart, trackRepair,
   type ActionResult, type TrackingResult,
 } from "@/features/public/actions";
-import { newClientToken, useBasket } from "@/components/storefront/stores";
+import { newClientToken, useBasket, useHydrated } from "@/components/storefront/stores";
 import { Alert, Button, Checkbox, Field, Input, Select, Textarea, buttonClass } from "@/components/ui";
 
 type Dict = ReturnType<typeof getDictionary>;
@@ -308,6 +308,7 @@ function TrackingView({ r, t }: { r: TrackingResult; t: Dict }) {
 export function BasketView({ lang, whatsappNumber }: { lang: string; whatsappNumber: string | null }) {
   const t = getDictionary(lang);
   const { items, setQuantity, remove, clear } = useBasket();
+  const hydrated = useHydrated();
   const tokenRef = useRef<string | null>(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<ActionResult<{ reference: string; duplicate: boolean }> | null>(null);
@@ -321,6 +322,9 @@ export function BasketView({ lang, whatsappNumber }: { lang: string; whatsappNum
         <Link href={href(lang, "/products")} className={buttonClass("primary")}>{t.basket.continue}</Link>
       </div>
     );
+  }
+  if (!hydrated) {
+    return <div className="h-48 animate-pulse rounded-[var(--radius-panel)] bg-surface-muted" aria-busy="true" />;
   }
   if (!items.length) {
     return (

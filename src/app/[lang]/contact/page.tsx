@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { getPage } from "@/lib/data/public";
 import { getDictionary } from "@/lib/i18n/config";
@@ -8,7 +9,7 @@ import { ContactForm } from "@/components/forms/public-forms";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/contact">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: getDictionary(lang).contact.title };
+  return pageMeta(lang, "contact", "/contact");
 }
 
 /** If the owner publishes a CMS page with slug "contact-us", its sections appear above the contact details. */
