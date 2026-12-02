@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils/cn";
 import { useBasket, useCompare } from "@/components/storefront/stores";
 import type { MenuNode } from "@/lib/data/public";
@@ -99,10 +100,10 @@ export function SearchBox({ lang, dict, action, size = "md" }: { lang: string; d
           else if (e.key === "Escape") setOpen(false);
         }}
         className={cn("w-full rounded-card border bg-surface text-foreground placeholder:text-muted focus:outline-none focus:ring-4",
-          lg ? "h-14 border-transparent pe-32 ps-5 text-base focus:ring-orange/30" : "h-11 border-border bg-surface-muted/60 pe-12 ps-4 text-[0.95rem] focus:border-navy focus:bg-surface focus:ring-navy/10")}
+          lg ? "h-14 border-transparent pe-28 ps-4 text-[0.95rem] focus:ring-orange/30 sm:pe-32 sm:ps-5 sm:text-base" : "h-11 border-border bg-surface-muted/60 pe-12 ps-4 text-[0.95rem] focus:border-navy focus:bg-surface focus:ring-navy/10")}
       />
       <button type="submit" className={cn("absolute inline-flex items-center justify-center gap-2 rounded-card font-bold",
-        lg ? "end-1.5 top-1.5 h-11 bg-orange px-5 text-[var(--brand-on-orange)] hover:brightness-105" : "end-1 top-1 h-9 w-10 bg-navy text-[var(--brand-on-navy)]")} aria-label={dict.search.label}>
+        lg ? "end-1.5 top-1.5 h-11 bg-orange px-3.5 text-[var(--brand-on-orange)] hover:brightness-105 sm:px-5" : "end-1 top-1 h-9 w-10 bg-navy text-[var(--brand-on-navy)]")} aria-label={dict.search.label}>
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         {lg && <span>{dict.search.label}</span>}
       </button>
@@ -230,7 +231,9 @@ export function MobileNav({ items, lang, dict }: { items: MenuNode[]; lang: stri
         className="inline-flex h-11 w-11 items-center justify-center rounded-card hover:bg-surface-muted lg:hidden" aria-label={dict.nav.menu}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" /></svg>
       </button>
-      {open && (
+      {open && createPortal(
+        // Portalled to <body>: the sticky header uses backdrop-filter, which would otherwise become the
+        // containing block for this fixed overlay and shrink it to the header's height.
         <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label={dict.nav.menu} id="mobile-nav">
           <button className="absolute inset-0 bg-black/50" aria-label={dict.nav.close} onClick={() => setOpen(false)} />
           <nav className="absolute inset-y-0 start-0 flex w-[min(22rem,88vw)] flex-col overflow-y-auto bg-surface p-4 text-foreground shadow-card">
@@ -244,7 +247,8 @@ export function MobileNav({ items, lang, dict }: { items: MenuNode[]; lang: stri
             </div>
             {render(items)}
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     formatDetection: { telephone: true, address: true },
     ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
       ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
-    icons: favicon ? { icon: mediaUrl(favicon.storage_path)! } : { icon: [{ url: "/04-standalone-icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "any" }], apple: "/04-standalone-icon.svg" },
+    icons: favicon ? { icon: mediaUrl(favicon.storage_path)! } : undefined,
     twitter: { card: "summary_large_image" },
     openGraph: {
       type: "website", siteName: name, locale: lang === "ur" ? "ur_PK" : "en_PK", alternateLocale: lang === "ur" ? "en_PK" : "ur_PK",

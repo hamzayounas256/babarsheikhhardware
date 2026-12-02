@@ -16,8 +16,8 @@ export function CompareToggle({ id, labels }: { id: string; labels: { add: strin
   const on = has(id);
   return (
     <button type="button" onClick={() => toggle(id)} aria-pressed={on}
-      className={cn("inline-flex items-center gap-1.5 text-xs font-semibold", on ? "text-navy" : "text-muted hover:text-foreground")}>
-      <span className={cn("inline-flex h-4 w-4 items-center justify-center rounded border", on ? "border-navy bg-navy text-white" : "border-border")} aria-hidden>
+      className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold", on ? "text-navy" : "text-muted hover:text-foreground")}>
+      <span className={cn("inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border", on ? "border-navy bg-navy text-white" : "border-border")} aria-hidden>
         {on && "✓"}
       </span>
       {on ? labels.added : labels.add}

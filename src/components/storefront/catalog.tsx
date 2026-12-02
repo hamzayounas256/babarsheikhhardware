@@ -62,7 +62,7 @@ export function ProductCard({ card, lang, view = "grid", priority }: { card: Car
         </div>
         <div className="relative z-10 -mb-1 flex items-center justify-between gap-2">
           <CompareToggle id={card.id} labels={{ add: dict.product.compare, added: dict.product.compared }} />
-          <span className="text-xs font-bold text-orange-strong opacity-0 transition-opacity group-hover:opacity-100 max-sm:hidden" aria-hidden>
+          <span className="min-w-0 truncate text-xs font-bold text-orange-strong opacity-0 transition-opacity group-hover:opacity-100 max-sm:hidden" aria-hidden>
             {dict.catalog.viewDetails} <span className="inline-block rtl:rotate-180">→</span>
           </span>
         </div>
