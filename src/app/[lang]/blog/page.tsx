@@ -27,8 +27,8 @@ export default async function BlogPage({ params }: PageProps<"/[lang]/blog">) {
                 <div className="relative aspect-[16/9] bg-surface-muted"><MediaImage media={p.cover} alt="" sizes="(max-width:768px) 100vw, 33vw" /></div>
                 <div className="p-5">
                   <div className="flex items-center gap-2 text-xs text-muted">
-                    {p.kind === "buying_guide" && <Badge tone="accent">Buying guide</Badge>}
-                    <time dateTime={p.published_at ?? undefined}>{formatDate(p.published_at)}</time>
+                    {p.kind === "buying_guide" && <Badge tone="accent">{t.common.buyingGuide}</Badge>}
+                    <time dateTime={p.published_at ?? undefined}>{formatDate(p.published_at, lang)}</time>
                   </div>
                   <h2 className="mt-2 text-lg font-bold"><Link href={href(lang, `/blog/${p.slug}`)} className="after:absolute after:inset-0 group-hover:text-navy">{pick(lang, p.title, p.title_ur)}</Link></h2>
                   {p.excerpt && <p className="mt-2 line-clamp-3 text-sm text-muted">{pick(lang, p.excerpt, p.excerpt_ur)}</p>}

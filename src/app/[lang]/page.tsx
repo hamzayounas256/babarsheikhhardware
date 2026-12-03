@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   const [page, settings, services] = await Promise.all([getHomePage(), getSettings(), getServices()]);
-  const jsonLd = localBusinessJsonLd(settings, services);
+  const jsonLd = localBusinessJsonLd(settings, services, lang);
   const ld = jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} /> : null;
 
   if (page) return <>{ld}<RenderSections sections={page.sections} lang={lang} /></>;

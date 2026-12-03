@@ -24,7 +24,8 @@ export default async function PrintInvoice({ params }: PageProps<"/admin/invoice
       <div className="mb-6 flex justify-end print:hidden"><PrintButton /></div>
       <header className="flex flex-wrap justify-between gap-4 border-b-2 border-black pb-4">
         <div>
-          <p className="text-2xl font-extrabold">{b.name}</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/06-monochrome-black.svg" width={1298} height={575} alt={b.name} className="h-20 w-auto" />
           {b.address && <p className="text-sm">{b.address}{b.city ? `, ${b.city}` : ""}</p>}
           {b.phone && <p className="text-sm">Phone: {b.phone}</p>}
         </div>

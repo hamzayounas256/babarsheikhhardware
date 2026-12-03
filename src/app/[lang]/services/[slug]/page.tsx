@@ -23,10 +23,10 @@ async function Service({ lang, slug }: { lang: string; slug: string }) {
   if (!s) return notFoundOrRedirect(lang, `/services/${slug}`);
   const t = getDictionary(lang);
   const [faqs, { business }] = await Promise.all([getFaqs("service", s.id), getSettings()]);
-  const ld = serviceJsonLd({ name: s.name, slug: s.slug, summary: s.summary, category: (Array.isArray(s.category) ? s.category[0] : s.category) as { name: string } | null }, business);
+  const ld = serviceJsonLd({ name: pick(lang, s.name, s.name_ur), slug: s.slug, summary: pick(lang, s.summary, s.summary_ur), category: (Array.isArray(s.category) ? s.category[0] : s.category) as { name: string } | null }, { ...business, name: lang === "ur" && business.name_ur ? business.name_ur : business.name }, lang);
   const steps = (Array.isArray(s.process_steps) ? s.process_steps : []) as { title?: string; text?: string }[];
-  const price = s.pricing_mode === "fixed" && s.price_from ? formatPKR(s.price_from)
-    : s.pricing_mode === "from" && s.price_from ? `${t.product.from} ${formatPKR(s.price_from)}` : null;
+  const price = s.pricing_mode === "fixed" && s.price_from ? formatPKR(s.price_from, lang)
+    : s.pricing_mode === "from" && s.price_from ? `${t.product.from} ${formatPKR(s.price_from, lang)}` : null;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
@@ -53,7 +53,7 @@ async function Service({ lang, slug }: { lang: string; slug: string }) {
         <aside className="space-y-4">
           <div className="rounded-card border border-border bg-surface p-5 text-sm">
             {price && <p className="text-xl font-extrabold text-navy">{price}</p>}
-            {s.pricing_mode === "inspection_required" && <p className="font-semibold">Price confirmed after inspection{s.inspection_fee ? ` · Inspection: ${formatPKR(s.inspection_fee)}` : ""}</p>}
+            {s.pricing_mode === "inspection_required" && <p className="font-semibold">{t.common.inspectionPrice}{s.inspection_fee ? ` · ${t.common.inspectionFee}: ${formatPKR(s.inspection_fee, lang)}` : ""}</p>}
             {s.pricing_mode === "quote" && <p className="font-semibold">{t.product.priceOnRequest}</p>}
             {s.pricing_note && <p className="mt-2 text-muted">{s.pricing_note}</p>}
             {s.inspection_requirements && <p className="mt-3 text-muted">{s.inspection_requirements}</p>}

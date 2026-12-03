@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getCategoryTree, getMenu, getPublishedPageSlugs, getSettings, getTheme, type MenuNode } from "@/lib/data/public";
 import { getDictionary, href, pick } from "@/lib/i18n/config";
-import { themeToCss, dayLabels, days } from "@/lib/settings/schema";
+import { themeToCss, days } from "@/lib/settings/schema";
 import { telHref, whatsappUrl, isSafeLink } from "@/lib/utils/links";
 import { mediaUrl } from "@/lib/media";
 import { Container } from "@/components/ui";
+import { BrandLogo } from "./brand-logo";
 import { BasketLink, CompareLink, DesktopNav, LanguageSwitch, MobileNav, SearchBox } from "./header-client";
 
 function localize(nodes: MenuNode[], lang: string): MenuNode[] {
@@ -37,7 +38,10 @@ async function mainNav(lang: string): Promise<MenuNode[]> {
 
 /** Monogram shown until the owner uploads a logo in Admin → Settings. */
 export function LogoMark({ name, className }: { name: string; className?: string }) {
-  const initials = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "BS";
+  const rtl = /[؀-ۿ]/.test(name);
+  const initials = rtl
+    ? name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join(" ")
+    : name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "BS";
   return (
     <span aria-hidden className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-navy font-heading text-[1.05rem] font-extrabold tracking-tight text-white shadow-md ${className ?? ""}`}>
       <span className="relative z-10">{initials}</span>
@@ -83,7 +87,7 @@ export async function SiteHeader({ lang }: { lang: string }) {
                 {business.phone}
               </a>
             )}
-            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-orange">WhatsApp</a>}
+            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-white hover:text-orange">{t.common.whatsappLabel}</a>}
           </div>
           <div className="flex items-center gap-1">
             <Link href={href(lang, "/track")} className="hidden rounded-card px-2.5 py-1.5 font-semibold hover:bg-white/10 hover:text-white sm:inline-block">{t.nav.track}</Link>
@@ -100,13 +104,14 @@ export async function SiteHeader({ lang }: { lang: string }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logoSrc} alt={name} style={{ height: business.logo_height }} className="w-auto" />
               ) : (
-                <>
-                  <LogoMark name={business.name} />
-                  <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="truncate font-heading text-[1.05rem] font-extrabold tracking-tight text-navy sm:text-xl">{name}</span>
-                    {business.tagline && <span className="hidden truncate text-xs text-muted xl:block">{pick(lang, business.tagline, business.tagline_ur)}</span>}
-                  </span>
-                </>
+                lang === "ur" ? (
+                  <BrandLogo logo="urdu" alt={name} priority className="h-10 w-auto sm:h-12" />
+                ) : (
+                  <>
+                    <BrandLogo logo="short" alt={name} priority className="h-10 w-auto md:hidden" />
+                    <BrandLogo logo="primary" alt={name} priority className="hidden h-12 w-auto md:block" />
+                  </>
+                )
               )}
             </Link>
             <div className="mx-3 hidden flex-1 md:block">
@@ -125,7 +130,7 @@ export async function SiteHeader({ lang }: { lang: string }) {
             <SearchBox lang={lang} dict={t} action={href(lang, "/search")} />
           </Container>
         </div>
-        <nav aria-label="Main" className="hidden bg-navy text-[var(--brand-on-navy)] lg:block">
+        <nav aria-label={t.common.mainNav} className="hidden bg-navy text-[var(--brand-on-navy)] lg:block">
           <Container>
             <DesktopNav items={nav} lang={lang} />
           </Container>
@@ -144,7 +149,7 @@ export async function SiteFooter({ lang }: { lang: string }) {
   const name = pick(lang, business.name, business.name_ur);
   const about = pick(lang, site.footer_about, site.footer_about_ur) || pick(lang, business.description, business.description_ur);
   const columns = [f1, f2, f3]
-    .map((m, i) => ({ title: site.footer_column_titles[i] || (i === 0 ? t.common.quickLinks : ""), items: localize(m, lang) }))
+    .map((m, i) => ({ title: (lang === "ur" ? site.footer_column_titles_ur?.[i] : undefined) || site.footer_column_titles[i] || (i === 0 ? t.common.quickLinks : ""), items: localize(m, lang) }))
     .filter((c) => c.items.length);
   const fallbackLinks = [
     { label: t.nav.products, path: "/products" }, { label: t.nav.repairs, path: "/services" },
@@ -161,10 +166,11 @@ export async function SiteFooter({ lang }: { lang: string }) {
       <div className="h-1 bg-gradient-to-r from-orange via-orange/60 to-transparent" aria-hidden />
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1.2fr]">
         <div className="sm:col-span-2 lg:col-span-1">
-          <div className="flex items-center gap-3">
-            <LogoMark name={business.name} />
-            <p className="font-heading text-xl font-extrabold text-white">{name}</p>
-          </div>
+          <Link href={href(lang, "/")} aria-label={name} className="inline-block">
+            {lang === "ur"
+              ? <BrandLogo logo="urdu" alt={name} className="h-20 w-auto rounded-2xl" />
+              : <BrandLogo logo="footerBadge" alt={name} className="h-20 w-auto sm:h-24" />}
+          </Link>
           {about && <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/70">{about}</p>}
           {socials.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-2 text-sm" aria-label={t.common.followUs}>
@@ -217,7 +223,7 @@ export async function SiteFooter({ lang }: { lang: string }) {
               <ul className="space-y-1 text-sm">
                 {days.map((d) => hours.find((h) => h.day === d)).filter(Boolean).map((h) => (
                   <li key={h!.day} className="flex justify-between gap-4">
-                    <span>{dayLabels[h!.day]}</span>
+                    <span>{t.common.days[h!.day]}</span>
                     <span dir="ltr">{h!.closed ? t.contact.closed : `${h!.open} – ${h!.close}`}</span>
                   </li>
                 ))}
@@ -231,7 +237,7 @@ export async function SiteFooter({ lang }: { lang: string }) {
           <span>{site.footer_copyright ?? `© ${name}. ${t.common.allRights}`}</span>
           {legal.length > 0 && (
             <ul className="flex flex-wrap gap-x-5 gap-y-1">
-              {legal.map((p) => <li key={p.slug}><Link href={href(lang, `/${p.slug}`)} className="hover:text-white">{p.title}</Link></li>)}
+              {legal.map((p) => <li key={p.slug}><Link href={href(lang, `/${p.slug}`)} className="hover:text-white">{pick(lang, p.title, p.title_ur)}</Link></li>)}
             </ul>
           )}
         </Container>

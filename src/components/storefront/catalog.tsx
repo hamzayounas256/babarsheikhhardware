@@ -19,9 +19,9 @@ export function PriceTag({ card, lang, className }: { card: Pick<Card, "minPrice
   return (
     <span className={cn("flex flex-wrap items-baseline gap-x-2", className)}>
       {range && <span className="text-xs font-medium text-muted">{t.from}</span>}
-      <span className="text-lg font-extrabold text-navy">{formatPKR(card.minPrice)}</span>
+      <span className="text-lg font-extrabold text-navy">{formatPKR(card.minPrice, lang)}</span>
       {card.compareAt !== null && card.compareAt > card.minPrice && (
-        <s className="text-sm text-muted" aria-label="Original price">{formatPKR(card.compareAt)}</s>
+        <s className="text-sm text-muted" aria-label={getDictionary(lang).common.originalPrice}>{formatPKR(card.compareAt, lang)}</s>
       )}
     </span>
   );
@@ -96,7 +96,7 @@ export function Breadcrumbs({ items, lang }: { items: { label: string; path?: st
     })),
   };
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 text-sm">
+    <nav aria-label={getDictionary(lang).common.breadcrumb} className="mb-4 text-sm">
       <ol className="flex flex-wrap items-center gap-1.5 text-muted">
         {items.map((it, i) => (
           <li key={i} className="flex items-center gap-1.5">

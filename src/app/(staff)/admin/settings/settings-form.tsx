@@ -131,6 +131,9 @@ export function SettingsForm({ business, site, previews }: { business: BusinessS
           <Field label="Footer column titles (comma separated)" htmlFor="s-cols" help="Titles for footer menus 1–3 (edit links in Menus)">
             <Input id="s-cols" value={s.footer_column_titles.join(", ")} onChange={(e) => setSV("footer_column_titles", e.target.value.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3))} />
           </Field>
+          <Field label="Footer column titles (Urdu, comma separated)" htmlFor="s-cols-ur" help="Same order as the English titles">
+            <Input id="s-cols-ur" dir="rtl" value={s.footer_column_titles_ur.join(", ")} onChange={(e) => setSV("footer_column_titles_ur", e.target.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean).slice(0, 3))} />
+          </Field>
           {sText("Default page title (SEO)", "seo_title")}
           {sText("Default description (SEO)", "seo_description", { area: true })}
           <Field label="Default social sharing image" htmlFor="og"><MediaField id="og" value={s.seo_og_media_id ?? null} preview={s.seo_og_media_id ? previews[s.seo_og_media_id] : null} onChange={(v) => setSV("seo_og_media_id", v ?? undefined)} folder="branding" /></Field>

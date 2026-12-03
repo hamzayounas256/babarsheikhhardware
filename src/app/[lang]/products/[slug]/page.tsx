@@ -48,7 +48,7 @@ async function Product({ lang, slug }: { lang: string; slug: string }) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(p, pageUrl)).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(p, pageUrl, lang)).replace(/</g, "\\u003c") }} />
       <Container className="py-6">
         <Breadcrumbs items={crumbs} lang={lang} />
         <div className="mb-6">

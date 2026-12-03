@@ -9,7 +9,7 @@ import { MediaImage, buttonClass, Container } from "@/components/ui";
 type Slide = { title: string; subtitle: string; image: MediaRef | null; ctaLabel: string | null; ctaHref: string | null };
 
 /** Accessible slider: pause on hover/focus, respects reduced motion, keyboard-operable dots. */
-export function HeroSlider({ slides, interval }: { slides: Slide[]; interval: number }) {
+export function HeroSlider({ slides, interval, label }: { slides: Slide[]; interval: number; label: string }) {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -20,7 +20,7 @@ export function HeroSlider({ slides, interval }: { slides: Slide[]; interval: nu
   }, [paused, slides.length, interval]);
 
   return (
-    <section aria-roledescription="carousel" aria-label="Highlights" className="relative isolate overflow-hidden bg-navy text-white"
+    <section aria-roledescription="carousel" aria-label={label} className="relative isolate overflow-hidden bg-navy text-white"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
       {slides.map((s, idx) => (
         <div key={idx} role="group" aria-roledescription="slide" aria-label={`${idx + 1} / ${slides.length}`} aria-hidden={idx !== i}

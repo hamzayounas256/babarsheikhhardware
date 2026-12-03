@@ -7,10 +7,14 @@ const pkr = new Intl.NumberFormat("en-PK", {
   minimumFractionDigits: 0,
 });
 
-export function formatPKR(value: number | string | null | undefined): string {
+const num = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+
+/** Price in rupees: Urdu pages read "1,200 روپے", English pages "Rs 1,200". */
+export function formatPKR(value: number | string | null | undefined, lang?: string): string {
   if (value === null || value === undefined || value === "") return "";
   const n = typeof value === "string" ? Number(value) : value;
   if (!Number.isFinite(n)) return "";
+  if (lang === "ur") return `${num.format(n)} روپے`;
   return pkr.format(n).replace("PKR", "Rs").replace(/ /g, " ");
 }
 
@@ -20,6 +24,8 @@ const dateFmt = new Intl.DateTimeFormat("en-PK", {
   month: "short",
   day: "numeric",
 });
+const dateFmtUr = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { timeZone: "Asia/Karachi", year: "numeric", month: "long", day: "numeric" });
+const dateTimeFmtUr = new Intl.DateTimeFormat("ur-PK-u-nu-latn", { timeZone: "Asia/Karachi", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 const dateTimeFmt = new Intl.DateTimeFormat("en-PK", {
   timeZone: "Asia/Karachi",
   year: "numeric",
@@ -29,16 +35,16 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-PK", {
   minute: "2-digit",
 });
 
-export function formatDate(v: string | Date | null | undefined): string {
+export function formatDate(v: string | Date | null | undefined, lang?: string): string {
   if (!v) return "";
   const d = typeof v === "string" ? new Date(v) : v;
-  return Number.isNaN(d.getTime()) ? "" : dateFmt.format(d);
+  return Number.isNaN(d.getTime()) ? "" : (lang === "ur" ? dateFmtUr : dateFmt).format(d);
 }
 
-export function formatDateTime(v: string | Date | null | undefined): string {
+export function formatDateTime(v: string | Date | null | undefined, lang?: string): string {
   if (!v) return "";
   const d = typeof v === "string" ? new Date(v) : v;
-  return Number.isNaN(d.getTime()) ? "" : dateTimeFmt.format(d);
+  return Number.isNaN(d.getTime()) ? "" : (lang === "ur" ? dateTimeFmtUr : dateTimeFmt).format(d);
 }
 
 export function formatQty(v: number | string | null | undefined): string {

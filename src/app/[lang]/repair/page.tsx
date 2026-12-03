@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getServices } from "@/lib/data/public";
 import { getDictionary, pick } from "@/lib/i18n/config";
 import { Container, Skeleton } from "@/components/ui";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { PageHeader } from "@/components/storefront/page-header";
 import { RepairRequestForm } from "@/components/forms/public-forms";
 
@@ -21,7 +22,9 @@ export default async function RepairPage({ params, searchParams }: PageProps<"/[
   return (
     <>
       <PageHeader lang={lang} title={t.repair.title} intro={t.repair.intro}
-        crumbs={[{ label: t.nav.home, path: "/" }, { label: t.nav.repairs, path: "/services" }, { label: t.repair.title }]} />
+        crumbs={[{ label: t.nav.home, path: "/" }, { label: t.nav.repairs, path: "/services" }, { label: t.repair.title }]}>
+        <BrandLogo logo="repair" alt="BSH Repair Services" className="mt-4 h-14 w-auto sm:h-16" />
+      </PageHeader>
       <Container className="max-w-3xl py-8">
         <Suspense fallback={<Skeleton className="h-96" />}>
           {searchParams.then((sp) => {

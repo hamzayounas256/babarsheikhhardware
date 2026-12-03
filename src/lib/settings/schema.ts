@@ -87,6 +87,7 @@ export const siteSchema = z.object({
   footer_about_ur: optStr(600),
   footer_copyright: optStr(200),
   footer_column_titles: z.array(z.string().max(60)).max(3).default([]),
+  footer_column_titles_ur: z.array(z.string().max(60)).max(3).default([]),
   seo_title: optStr(120),
   seo_description: optStr(320),
   seo_og_media_id: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),

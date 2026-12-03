@@ -111,7 +111,7 @@ export function SparePartForm({ lang }: { lang: string }) {
       {errorText(t, state) && <Alert tone="danger" className="mb-4">{errorText(t, state)}</Alert>}
       <div className="grid gap-x-4 sm:grid-cols-3">
         <Field label={t.form.applianceType} htmlFor="appliance_type" required error={fe(state, "appliance_type")}>
-          <Input id="appliance_type" name="appliance_type" required maxLength={80} placeholder="Gas stove, geyser…" {...aria(state, "appliance_type")} />
+          <Input id="appliance_type" name="appliance_type" required maxLength={80} placeholder={t.common.applianceExample} {...aria(state, "appliance_type")} />
         </Field>
         <Field label={t.form.applianceBrand} htmlFor="appliance_brand"><Input id="appliance_brand" name="appliance_brand" maxLength={80} /></Field>
         <Field label={t.form.modelNumber} htmlFor="model_number"><Input id="model_number" name="model_number" maxLength={80} dir="ltr" /></Field>
@@ -251,12 +251,12 @@ export function TrackForm({ lang }: { lang: string }) {
         <Button type="submit" loading={pending}>{t.repair.check}</Button>
       </form>
       {error && <Alert tone="danger">{error}</Alert>}
-      {result && <TrackingView r={result} t={t} />}
+      {result && <TrackingView r={result} t={t} lang={lang} />}
     </div>
   );
 }
 
-function TrackingView({ r, t }: { r: TrackingResult; t: Dict }) {
+function TrackingView({ r, t, lang }: { r: TrackingResult; t: Dict; lang: string }) {
   return (
     <section aria-live="polite" className="space-y-5 rounded-card border border-border bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -266,10 +266,10 @@ function TrackingView({ r, t }: { r: TrackingResult; t: Dict }) {
         </div>
         <div className="text-end">
           <p className="text-sm text-muted">{t.repair.status}</p>
-          <p className="text-xl font-extrabold text-navy">{r.status_label}</p>
+          <p className="text-xl font-extrabold text-navy">{t.repair.statuses[r.status] ?? r.status_label}</p>
         </div>
       </div>
-      {r.estimated_completion && <p><strong>{t.repair.estimate}:</strong> {formatDate(r.estimated_completion)}</p>}
+      {r.estimated_completion && <p><strong>{t.repair.estimate}:</strong> {formatDate(r.estimated_completion, lang)}</p>}
       {r.customer_notes && <div><p className="font-bold">{t.repair.notes}</p><p className="whitespace-pre-line text-muted">{r.customer_notes}</p></div>}
       {r.collection_instructions && <Alert tone="success"><strong>{t.repair.collection}:</strong> {r.collection_instructions}</Alert>}
       {r.quotation && (
@@ -278,10 +278,10 @@ function TrackingView({ r, t }: { r: TrackingResult; t: Dict }) {
           <table className="w-full text-sm">
             <tbody>
               {r.quotation.items.map((i, k) => (
-                <tr key={k} className="border-b border-border"><td className="py-1.5">{i.description} × {formatQty(i.quantity)}</td><td className="py-1.5 text-end">{formatPKR(i.line_total)}</td></tr>
+                <tr key={k} className="border-b border-border"><td className="py-1.5">{i.description} × {formatQty(i.quantity)}</td><td className="py-1.5 text-end">{formatPKR(i.line_total, lang)}</td></tr>
               ))}
-              <tr className="border-b border-border"><td className="py-1.5">{t.repair.labour}</td><td className="py-1.5 text-end">{formatPKR(r.quotation.labour)}</td></tr>
-              <tr><td className="py-2 font-bold">{t.repair.total}</td><td className="py-2 text-end font-bold">{formatPKR(r.quotation.total)}</td></tr>
+              <tr className="border-b border-border"><td className="py-1.5">{t.repair.labour}</td><td className="py-1.5 text-end">{formatPKR(r.quotation.labour, lang)}</td></tr>
+              <tr><td className="py-2 font-bold">{t.repair.total}</td><td className="py-2 text-end font-bold">{formatPKR(r.quotation.total, lang)}</td></tr>
             </tbody>
           </table>
         </div>
@@ -292,8 +292,8 @@ function TrackingView({ r, t }: { r: TrackingResult; t: Dict }) {
           {r.history.map((h, k) => (
             <li key={k} className="relative">
               <span className="absolute -start-[1.45rem] top-1.5 h-3 w-3 rounded-full bg-navy" aria-hidden />
-              <p className="font-semibold">{h.label}</p>
-              <p className="text-xs text-muted">{formatDate(h.at)}</p>
+              <p className="font-semibold">{t.repair.statuses[h.status] ?? h.label}</p>
+              <p className="text-xs text-muted">{formatDate(h.at, lang)}</p>
               {h.note && <p className="text-sm text-muted">{h.note}</p>}
             </li>
           ))}
@@ -373,7 +373,7 @@ export function BasketView({ lang, whatsappNumber }: { lang: string; whatsappNum
                   <input id={`q-${i.variantId}`} type="number" min={1} max={100000} value={i.quantity}
                     onChange={(e) => setQuantity(i.variantId, Math.floor(Number(e.target.value) || 1))}
                     className="h-10 w-24 rounded-card border border-border bg-surface px-2 text-center" />
-                  <span className="text-sm font-semibold">{i.price === null ? t.product.priceOnRequest : formatPKR(i.price * i.quantity)}</span>
+                  <span className="text-sm font-semibold">{i.price === null ? t.product.priceOnRequest : formatPKR(i.price * i.quantity, lang)}</span>
                   <button type="button" onClick={() => remove(i.variantId)} className="text-sm font-semibold text-danger hover:underline">{t.basket.remove}</button>
                 </div>
               </div>
@@ -382,7 +382,7 @@ export function BasketView({ lang, whatsappNumber }: { lang: string; whatsappNum
         </ul>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={clear} className="text-sm font-semibold text-muted hover:text-danger">{t.basket.clear}</button>
-          {total > 0 && <p className="text-lg"><span className="text-muted">{t.basket.estimated}:</span> <strong>{formatPKR(total)}</strong>{someUnpriced && " +"}</p>}
+          {total > 0 && <p className="text-lg"><span className="text-muted">{t.basket.estimated}:</span> <strong>{formatPKR(total, lang)}</strong>{someUnpriced && " +"}</p>}
         </div>
         <p className="mt-2 text-sm text-muted">{t.basket.estimateNote}</p>
       </div>

@@ -27,7 +27,7 @@ async function Post({ lang, slug }: { lang: string; slug: string }) {
   const title = pick(lang, p.title, p.title_ur);
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Article", headline: title, datePublished: p.published_at, dateModified: p.updated_at,
-    ...(p.cover ? { image: mediaUrl(p.cover.storage_path) } : {}), publisher: { "@type": "Organization", name: business.name },
+    ...(p.cover ? { image: mediaUrl(p.cover.storage_path) } : {}), inLanguage: lang, publisher: { "@type": "Organization", name: lang === "ur" && business.name_ur ? business.name_ur : business.name },
   };
   return (
     <article>
@@ -35,7 +35,7 @@ async function Post({ lang, slug }: { lang: string; slug: string }) {
       <Container className="max-w-3xl py-8">
         <Breadcrumbs lang={lang} items={[{ label: t.nav.home, path: "/" }, { label: t.nav.blog, path: "/blog" }, { label: title }]} />
         <h1 className="text-3xl font-extrabold text-navy sm:text-4xl">{title}</h1>
-        <p className="mt-2 text-sm text-muted"><time dateTime={p.published_at ?? undefined}>{formatDate(p.published_at)}</time></p>
+        <p className="mt-2 text-sm text-muted"><time dateTime={p.published_at ?? undefined}>{formatDate(p.published_at, lang)}</time></p>
         {p.cover && <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-card"><MediaImage media={p.cover} priority sizes="(max-width:768px) 100vw, 768px" /></div>}
         <div className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: sanitizeHtml(pick(lang, p.body, p.body_ur)) }} />
       </Container>

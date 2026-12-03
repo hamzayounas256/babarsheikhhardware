@@ -21,12 +21,16 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { business, site, favicon, ogImage } = await getSettings();
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   const name = lang === "ur" && business.name_ur ? business.name_ur : business.name;
-  const description = site.seo_description ?? business.description ?? undefined;
+  const dict = getDictionary(lang);
+  const description = lang === "ur"
+    ? (business.description_ur ?? dict.seo.home?.[1] ?? undefined)
+    : (site.seo_description ?? business.description ?? undefined);
+  const defaultTitle = lang === "ur" ? (dict.seo.home?.[0] ?? name) : (site.seo_title ?? name);
   return {
     metadataBase: new URL(base),
-    title: { default: site.seo_title ?? name, template: `%s | ${name}` },
+    title: { default: defaultTitle, template: `%s | ${name}` },
     description,
-    applicationName: business.name,
+    applicationName: name,
     robots: site.search_engine_visible
       ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
       : { index: false, follow: false },
@@ -37,7 +41,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     formatDetection: { telephone: true, address: true },
     ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
       ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
-    icons: favicon ? { icon: mediaUrl(favicon.storage_path)! } : undefined,
+    icons: favicon ? { icon: mediaUrl(favicon.storage_path)! } : { icon: [{ url: "/04-standalone-icon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "any" }], apple: "/04-standalone-icon.svg" },
     twitter: { card: "summary_large_image" },
     openGraph: {
       type: "website", siteName: name, locale: lang === "ur" ? "ur_PK" : "en_PK", alternateLocale: lang === "ur" ? "en_PK" : "ur_PK",

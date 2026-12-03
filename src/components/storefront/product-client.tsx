@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { getDictionary } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils/cn";
 import { formatPKR } from "@/lib/utils/format";
 import { ArtTile } from "@/components/ui/art";
@@ -88,7 +89,7 @@ export function ProductPurchase({
   const label = (x: { label: string | null; value: string; label_ur: string | null }) => (lang === "ur" && x.label_ur ? x.label_ur : x.label ?? x.value);
   const variantLabel = match ? axes.map((a) => { const o = a.options.find((o) => o.id === match.options[a.id]); return o ? label(o) : null; }).filter(Boolean).join(", ") || match.name : null;
 
-  const waMessage = `Assalam-o-Alaikum, I'd like a quotation for:\n${product.name}${variantLabel ? ` (${variantLabel})` : ""}\nSKU: ${match?.sku ?? "-"}\nQuantity: ${qty}\n${pageUrl}`;
+  const waMessage = `${getDictionary(lang).common.waGreeting}\n${product.name}${variantLabel ? ` (${variantLabel})` : ""}\nSKU: ${match?.sku ?? "-"}\n${getDictionary(lang).common.quantity}: ${qty}\n${pageUrl}`;
   const wa = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waMessage)}` : null;
 
   return (
@@ -97,7 +98,7 @@ export function ProductPurchase({
       <div>
         <div className="group relative aspect-square overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card">
           {current ? (
-            <a href={mediaUrl(current.storage_path)!} target="_blank" rel="noopener noreferrer" className="block h-full w-full cursor-zoom-in" aria-label="Open full-size image">
+            <a href={mediaUrl(current.storage_path)!} target="_blank" rel="noopener noreferrer" className="block h-full w-full cursor-zoom-in" aria-label={getDictionary(lang).common.openImage}>
               <Image src={mediaUrl(current.storage_path)!} alt={current.alt_text ?? product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-contain transition-transform duration-300 group-hover:scale-110" />
             </a>
@@ -124,8 +125,8 @@ export function ProductPurchase({
         <div>
           {unitPrice !== null ? (
             <p className="flex flex-wrap items-baseline gap-3" aria-live="polite">
-              <span className="text-3xl font-extrabold text-navy">{formatPKR(unitPrice)}</span>
-              {match?.compareAt && match.compareAt > unitPrice && <s className="text-lg text-muted">{formatPKR(match.compareAt)}</s>}
+              <span className="text-3xl font-extrabold text-navy">{formatPKR(unitPrice, lang)}</span>
+              {match?.compareAt && match.compareAt > unitPrice && <s className="text-lg text-muted">{formatPKR(match.compareAt, lang)}</s>}
               {match?.unit && <span className="text-sm text-muted">/ {lang === "ur" && match.unit.name_ur ? match.unit.name_ur : match.unit.name}</span>}
             </p>
           ) : (
@@ -166,7 +167,7 @@ export function ProductPurchase({
 
         {match && match.tiers.length > 0 && product.priceMode === "fixed" && (
           <ul className="rounded-card border border-border bg-surface p-3 text-sm">
-            {match.tiers.map((t) => <li key={t.min} className="flex justify-between"><span>{t.min}+</span><span className="font-semibold">{formatPKR(t.price)}</span></li>)}
+            {match.tiers.map((t) => <li key={t.min} className="flex justify-between"><span>{t.min}+</span><span className="font-semibold">{formatPKR(t.price, lang)}</span></li>)}
           </ul>
         )}
 

@@ -7,7 +7,7 @@ import { sectionSchema, isSectionType, type SectionType } from "@/lib/cms/sectio
 import { getDictionary, href, pick } from "@/lib/i18n/config";
 import { sanitizeHtml } from "@/lib/security/sanitize";
 import { isSafeLink, telHref, whatsappUrl } from "@/lib/utils/links";
-import { dayLabels, days } from "@/lib/settings/schema";
+import { days } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils/cn";
 import { formatDate, formatPKR } from "@/lib/utils/format";
 import { ArtIcon, ArtTile, artFor, buttonClass, Container, MediaImage, type ArtKey } from "@/components/ui";
@@ -171,7 +171,7 @@ async function HeroSliderSection({ c, lang }: { c: C; lang: string }) {
   if (!slides.length) return null;
   const media = await getMediaMap(slides.map((x) => s(x, "image")).filter(Boolean) as string[]);
   return (
-    <HeroSlider interval={n(c, "interval", 6)} slides={slides.map((x) => ({
+    <HeroSlider label={getDictionary(lang).common.highlights} interval={n(c, "interval", 6)} slides={slides.map((x) => ({
       title: tr(x, "title", lang) ?? "", subtitle: tr(x, "subtitle", lang) ?? "",
       image: s(x, "image") ? media[s(x, "image")!] ?? null : null,
       ctaLabel: tr(x, "cta_label", lang) ?? null, ctaHref: localHref(lang, s(x, "cta_link")),
@@ -398,7 +398,7 @@ export async function ServiceCards({ c, lang }: { c: C; lang: string }) {
               <h3 className="text-lg font-extrabold text-navy">{pick(lang, x.name, x.name_ur)}</h3>
               {x.summary && <p className="mt-2 line-clamp-3 text-sm text-muted">{pick(lang, x.summary, x.summary_ur)}</p>}
               {x.pricing_mode !== "quote" && x.pricing_mode !== "inspection_required" && x.price_from && (
-                <p className="mt-3 text-sm font-semibold">{x.pricing_mode === "from" ? `${t.product.from} ` : ""}{formatPKR(x.price_from)}</p>
+                <p className="mt-3 text-sm font-semibold">{x.pricing_mode === "from" ? `${t.product.from} ` : ""}{formatPKR(x.price_from, lang)}</p>
               )}
               <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-orange-strong">
                 {t.common.learnMore} <span aria-hidden className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180">→</span>
@@ -538,7 +538,7 @@ export async function StoreInfo({ c, lang }: { c: C; lang: string }) {
           <div className="mt-7 flex flex-wrap gap-3">
             {business.maps_url && <a href={business.maps_url} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md")}>{t.contact.directions}</a>}
             {phone && <a href={phone} className={buttonClass("outline", "md")} dir="ltr">{business.phone}</a>}
-            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md")}>WhatsApp</a>}
+            {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md")}>{t.common.whatsappLabel}</a>}
             <Link href={href(lang, "/contact")} className={buttonClass(business.maps_url ? "ghost" : "primary", "md")}>{t.nav.contact}</Link>
           </div>
         </div>
@@ -548,7 +548,7 @@ export async function StoreInfo({ c, lang }: { c: C; lang: string }) {
             <div className="relative">
               <p className="mb-3 font-bold">{t.contact.hours}</p>
               <ul className="space-y-1.5 text-sm">
-                {hours.map((h) => <li key={h!.day} className="flex justify-between gap-4 border-b border-white/10 pb-1.5"><span className="text-white/80">{dayLabels[h!.day]}</span><span dir="ltr" className="font-semibold">{h!.closed ? t.contact.closed : `${h!.open} – ${h!.close}`}</span></li>)}
+                {hours.map((h) => <li key={h!.day} className="flex justify-between gap-4 border-b border-white/10 pb-1.5"><span className="text-white/80">{t.common.days[h!.day]}</span><span dir="ltr" className="font-semibold">{h!.closed ? t.contact.closed : `${h!.open} – ${h!.close}`}</span></li>)}
               </ul>
             </div>
           ) : (
@@ -575,7 +575,7 @@ export async function ContactInfo({ c, lang }: { c: C; lang: string }) {
       <Heading c={{ title: s(c, "title") ?? t.contact.title, title_ur: s(c, "title_ur") }} lang={lang} />
       <div className="flex flex-wrap gap-3">
         {phone && <a href={phone} className={buttonClass("primary", "lg")} dir="ltr">{t.common.callUs}: {business.phone}</a>}
-        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "lg")}>WhatsApp</a>}
+        {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "lg")}>{t.common.whatsappLabel}</a>}
         {business.email && <a href={`mailto:${business.email}`} className={buttonClass("outline", "lg")}>{business.email}</a>}
       </div>
     </Container></Shell>
@@ -622,7 +622,7 @@ async function BlogArticles({ c, lang }: { c: C; lang: string }) {
           <Link key={p.id} href={href(lang, `/blog/${p.slug}`)} className="group overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-card transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-lift">
             <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted"><MediaImage media={p.cover} artHint={p.slug} sizes="(max-width:768px) 100vw, 33vw" className="transition-transform duration-500 group-hover:scale-105" /></div>
             <div className="p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">{p.kind === "buying_guide" ? "Guide" : "Article"} · {formatDate(p.published_at)}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">{p.kind === "buying_guide" ? getDictionary(lang).common.buyingGuide : getDictionary(lang).common.article} · {formatDate(p.published_at, lang)}</p>
               <h3 className="mt-1.5 text-lg font-extrabold leading-snug text-navy group-hover:underline">{pick(lang, p.title, p.title_ur)}</h3>
               {p.excerpt && <p className="mt-1 line-clamp-2 text-sm text-muted">{pick(lang, p.excerpt, p.excerpt_ur)}</p>}
             </div>

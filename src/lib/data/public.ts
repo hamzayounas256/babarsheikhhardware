@@ -560,7 +560,7 @@ export async function getService(slug: string) {
 export type PageSection = { id: string; type: string; config: Record<string, unknown>; is_visible: boolean };
 export type PublishedPage = {
   id: string; slug: string; title: string; template: string; isHome: boolean; isLegal: boolean; legalApproved: boolean;
-  publishedAt: string | null; sections: PageSection[];
+  publishedAt: string | null; sections: PageSection[]; title_ur: string | null; description_ur: string | null;
   seo: { title?: string; description?: string; noindex?: boolean; og_media_id?: string | null } | null;
 };
 
@@ -574,12 +574,15 @@ async function loadPublishedPage(filter: { slug?: string; home?: boolean }): Pro
   const { data: rev, error: e2 } = await sb.from("page_revisions").select("snapshot").eq("id", page.published_revision_id).maybeSingle();
   if (e2) fail("page revision", e2);
   if (!rev) return null;
-  const { data: seo } = await sb.from("seo_metadata").select("title, description, noindex, og_media_id").eq("entity_type", "page").eq("entity_id", page.id).eq("locale", "en").maybeSingle();
+  const { data: seoRows } = await sb.from("seo_metadata").select("locale, title, description, noindex, og_media_id").eq("entity_type", "page").eq("entity_id", page.id);
+  const seo = seoRows?.find((r) => r.locale === "en") ?? null;
+  const seoUr = seoRows?.find((r) => r.locale === "ur") ?? null;
   const snap = rev.snapshot as { title: string; template: string; sections: PageSection[] };
   return {
     id: page.id, slug: page.slug, title: snap.title ?? page.title, template: snap.template ?? page.template,
     isHome: page.is_home, isLegal: page.is_legal, legalApproved: page.legal_approved, publishedAt: page.published_at,
     sections: (snap.sections ?? []).filter((s) => s.is_visible !== false),
+    title_ur: seoUr?.title ?? null, description_ur: seoUr?.description ?? null,
     seo: seo ? { title: seo.title ?? undefined, description: seo.description ?? undefined, noindex: seo.noindex, og_media_id: seo.og_media_id } : null,
   };
 }
@@ -603,8 +606,13 @@ export async function getPublishedPageSlugs() {
   cacheLife("max");
   cacheTag(TAG.pages);
   const sb = createPublicClient();
-  const { data } = await sb.from("pages").select("slug, title, is_home, is_legal, published_at").eq("status", "published").not("published_revision_id", "is", null);
-  return data ?? [];
+  const { data } = await sb.from("pages").select("id, slug, title, is_home, is_legal, published_at").eq("status", "published").not("published_revision_id", "is", null);
+  const rows = data ?? [];
+  const { data: ur } = rows.length
+    ? await sb.from("seo_metadata").select("entity_id, title").eq("entity_type", "page").eq("locale", "ur").in("entity_id", rows.map((r) => r.id))
+    : { data: [] as { entity_id: string; title: string | null }[] };
+  const urTitle = new Map((ur ?? []).map((r) => [r.entity_id, r.title]));
+  return rows.map((r) => ({ ...r, title_ur: urTitle.get(r.id) ?? null }));
 }
 
 // ---------------------------------------------------------------------------
